@@ -69,6 +69,9 @@ func newHarness(t *testing.T, sched vaulticSchedule) *harness {
 		t.Fatal(err)
 	}
 	h.repo = repoPath
+	if sched.Repository == "" {
+		sched.Repository = repoPath
+	}
 	h.real = vaulticBackupExecutor(opts, []string{source}, nil, vaulticRecordLine)
 	if sched.LastSlot == "" && sched.Active() {
 		sched.LastSlot = h.clock.Now().Format(time.RFC3339) // anchored at "now"
@@ -78,12 +81,40 @@ func newHarness(t *testing.T, sched vaulticSchedule) *harness {
 	return h
 }
 
+func TestVaulticSchedulerUsesEachPinnedDepotAndDoesNotStarve(t *testing.T) {
+	now := time.Date(2026, 6, 10, 11, 0, 0, 0, time.UTC)
+	profiles := []vaulticBackupProfile{
+		{Name: "B", Sources: []string{"source-b"}, Schedule: &vaulticSchedule{Kind: vaulticScheduleDaily, Enabled: true, Time: "09:00", Repository: "local:/b", LastSlot: now.Add(-24 * time.Hour).Format(time.RFC3339)}},
+		{Name: "A", Sources: []string{"source-a"}, Excludes: []string{"*.tmp"}, Schedule: &vaulticSchedule{Kind: vaulticScheduleDaily, Enabled: true, Time: "09:00", Repository: "local:/a", LastSlot: now.Add(-24 * time.Hour).Format(time.RFC3339)}},
+	}
+	credentials := map[string]bool{"local:/a": true, "local:/b": true}
+	var jobs []vaulticJob
+	coord := newVaulticCoordinator(&atomic.Bool{}, vaulticCoordinatorEnv{
+		Now: func() time.Time { return now }, Location: func() *time.Location { return time.UTC },
+		Profiles:       func() []vaulticBackupProfile { return append([]vaulticBackupProfile(nil), profiles...) },
+		Paused:         func() bool { return false },
+		HasCredentials: func(repo string) bool { return credentials[repo] },
+		Start:          func(job vaulticJob) bool { jobs = append(jobs, job); return true },
+	}, newVaulticHistoryStore(filepath.Join(t.TempDir(), "history.json")), newVaulticNotifier(vaulticDefaultNotifyPrefs, func(string, string) {}, time.Now))
+	coord.Tick()
+	coord.Tick()
+	delete(credentials, "local:/b")
+	coord.Tick()
+	if len(jobs) != 3 || jobs[0].Repository != "local:/a" || jobs[1].Repository != "local:/b" || jobs[2].Repository != "local:/a" {
+		t.Fatalf("unexpected dispatch order: %+v", jobs)
+	}
+	profiles[1].Sources[0] = "changed"
+	profiles[1].Excludes[0] = "changed"
+	if jobs[0].Sources[0] != "source-a" || jobs[0].Excludes[0] != "*.tmp" {
+		t.Fatalf("job uses live profile data: %+v", jobs[0])
+	}
+}
+
 func (h *harness) newCoordinator() {
 	env := vaulticCoordinatorEnv{
 		Now:            h.clock.Now,
 		Location:       func() *time.Location { return h.loc },
-		Repository:     func() string { return h.repo },
-		HasCredentials: h.creds.Load,
+		HasCredentials: func(repo string) bool { return repo == h.repo && h.creds.Load() },
 		Paused:         h.paused.Load,
 		Profiles: func() []vaulticBackupProfile {
 			h.mu.Lock()

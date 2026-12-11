@@ -1,0 +1,136 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func TestVaulticCoordinatorRecoversInterruptedSlotWithoutReplay(t *testing.T) {
+	now := time.Date(2026, 6, 10, 10, 0, 0, 0, time.UTC)
+	slot := now.Add(-time.Hour)
+	job := vaulticJob{Profile: "A", Repository: "local:/repo-a", Trigger: vaulticTriggerScheduled, Slot: slot}
+	file := filepath.Join(t.TempDir(), "history.json")
+	store := newVaulticHistoryStore(file)
+	if err := store.checkpoint(vaulticRunRecord{
+		ID: "stable-id", Profile: job.Profile, Repository: job.Repository, Trigger: job.Trigger,
+		Slot: &slot, Status: vaulticStatusRunning, Started: slot,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	restarted := newVaulticHistoryStore(file)
+	var handled time.Time
+	c := newVaulticCoordinator(&atomic.Bool{}, vaulticCoordinatorEnv{
+		Now: func() time.Time { return now }, Location: func() *time.Location { return time.UTC },
+		Paused: func() bool { return false }, HasCredentials: func(string) bool { return true },
+		Profiles: func() []vaulticBackupProfile {
+			return []vaulticBackupProfile{{
+				Name: job.Profile, Sources: []string{"test-source"},
+				Schedule: &vaulticSchedule{Kind: vaulticScheduleDaily, Enabled: true, Time: "09:00", Repository: job.Repository, LastSlot: slot.Add(-24 * time.Hour).Format(time.RFC3339)},
+			}}
+		},
+		SaveSlot: func(_ string, at time.Time) error { handled = at; return nil },
+		Start:    func(vaulticJob) bool { t.Fatal("interrupted slot was silently replayed"); return false },
+	}, restarted, newVaulticNotifier(vaulticDefaultNotifyPrefs, func(string, string) {}, time.Now))
+	c.Tick()
+	records := restarted.Recent("", 5)
+	if len(records) != 1 || records[0].ID != "stable-id" || records[0].Status != vaulticStatusInterrupted || !handled.Equal(slot) {
+		t.Fatalf("recovered %+v, slot %v", records, handled)
+	}
+}
+
+func TestVaulticCoordinatorPersistsHistoryBeforeSchedule(t *testing.T) {
+	now := time.Now()
+	path := filepath.Join(t.TempDir(), "history.json")
+	h := newVaulticHistoryStore(path)
+	checked := false
+	c := newVaulticCoordinator(&atomic.Bool{}, vaulticCoordinatorEnv{
+		Now: func() time.Time { return now },
+		SaveSlot: func(string, time.Time) error {
+			records := newVaulticHistoryStore(path).Recent("", 2)
+			if len(records) != 1 || records[0].Status != vaulticStatusSuccess || records[0].Slot == nil {
+				t.Fatalf("slot save ran without durable history: %+v", records)
+			}
+			checked = true
+			return errors.New("injected settings write failure")
+		},
+	}, h, newVaulticNotifier(vaulticDefaultNotifyPrefs, func(string, string) {}, time.Now))
+	rec, accepted := c.Execute(vaulticJob{Profile: "A", Repository: "local:/repo-a", Trigger: vaulticTriggerScheduled, Slot: now},
+		func(_ context.Context, report *vaulticBackupReport) error {
+			running := h.Recent("", 1)
+			if len(running) != 1 || running[0].Status != vaulticStatusRunning {
+				t.Fatalf("missing running checkpoint: %+v", running)
+			}
+			report.record(vaulticEngineEvent{MessageType: "summary", SnapshotID: "abcdef0123456789"})
+			return nil
+		})
+	if !accepted || !checked || rec.Status != vaulticStatusSuccess || c.PersistenceProblem() == "" {
+		t.Fatalf("unexpected result %+v, accepted=%v", rec, accepted)
+	}
+}
+
+func TestVaulticCoordinatorDoesNotRunWithoutWritableHistory(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "history.json")
+	if err := os.Mkdir(target, 0700); err != nil {
+		t.Fatal(err)
+	}
+	c := newVaulticCoordinator(&atomic.Bool{}, vaulticCoordinatorEnv{Now: time.Now}, newVaulticHistoryStore(target),
+		newVaulticNotifier(vaulticDefaultNotifyPrefs, func(string, string) {}, time.Now))
+	record, accepted := c.Execute(vaulticJob{Profile: "A", Trigger: vaulticTriggerManual},
+		func(context.Context, *vaulticBackupReport) error {
+			t.Fatal("engine started without a durable checkpoint")
+			return nil
+		})
+	if !accepted || record.Status != vaulticStatusFailure || c.busy.Load() || c.PersistenceProblem() == "" {
+		t.Fatalf("invalid result with unavailable history: %+v", record)
+	}
+}
+
+func TestVaulticCoordinatorFailedFinalWriteLeavesInterruptedCheckpoint(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "history.json")
+	blocked := filepath.Join(dir, "blocked")
+	if err := os.Mkdir(blocked, 0700); err != nil {
+		t.Fatal(err)
+	}
+	h := newVaulticHistoryStore(path)
+	c := newVaulticCoordinator(&atomic.Bool{}, vaulticCoordinatorEnv{
+		Now:      time.Now,
+		SaveSlot: func(string, time.Time) error { t.Fatal("advanced slot without final history"); return nil },
+	}, h, newVaulticNotifier(vaulticDefaultNotifyPrefs, func(string, string) {}, time.Now))
+	rec, _ := c.Execute(vaulticJob{Profile: "A", Trigger: vaulticTriggerScheduled, Slot: time.Now()},
+		func(_ context.Context, report *vaulticBackupReport) error {
+			// A directory at the destination makes atomic replacement fail.
+			h.path = blocked
+			report.record(vaulticEngineEvent{MessageType: "summary", SnapshotID: "abcdef0123456789"})
+			return nil
+		})
+	recovered := newVaulticHistoryStore(path).Recent("", 2)
+	if rec.Status != vaulticStatusInterrupted || len(recovered) != 1 || recovered[0].ID != rec.ID ||
+		recovered[0].Status != vaulticStatusInterrupted || recovered[0].SnapshotID != "" {
+		t.Fatalf("unverified result %+v, recovered %+v", rec, recovered)
+	}
+}
+
+func TestVaulticHistoryPreservesUnsupportedVersion(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "history.json")
+	raw := []byte(`{"version":999,"records":[]}`)
+	if err := os.WriteFile(path, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	h := newVaulticHistoryStore(path)
+	if err := h.Load(); err == nil {
+		t.Fatal("unsupported version accepted")
+	}
+	if err := h.checkpoint(vaulticRunRecord{ID: "test"}); err == nil {
+		t.Fatal("unsupported history overwritten")
+	}
+	actual, err := os.ReadFile(path)
+	if err != nil || string(actual) != string(raw) {
+		t.Fatalf("history changed: %q, %v", actual, err)
+	}
+}

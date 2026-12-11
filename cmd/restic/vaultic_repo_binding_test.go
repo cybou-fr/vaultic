@@ -48,8 +48,8 @@ func TestVaulticAutomationSummaryUsesPinnedRepository(t *testing.T) {
 	if !strings.Contains(sum.LastSuccess, "Aucune sauvegarde") {
 		t.Fatalf("old repository falsely shown as protected: %q", sum.LastSuccess)
 	}
-	if !strings.Contains(sum.Warning, "n'est pas actif") {
-		t.Fatalf("wrong target warning: %q", sum.Warning)
+	if sum.Repository != "local:/different-repo" || strings.Contains(sum.Warning, "n'est pas actif") {
+		t.Fatalf("wrong target or obsolete warning: %+v", sum)
 	}
 	f.profile.Schedule.Repository = "local:/repo"
 	sum = vaulticSummarize(f.ui.hooks)

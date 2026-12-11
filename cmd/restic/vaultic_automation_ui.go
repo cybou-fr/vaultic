@@ -51,7 +51,6 @@ type vaulticAutomationHooks struct {
 	Coordinator      *vaulticCoordinator
 	History          *vaulticHistoryStore
 	Now              func() time.Time
-	Credentials      func() bool
 	ActiveRepository func() string
 	Location         func() *time.Location
 }
@@ -336,7 +335,7 @@ func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 		activeRepo = h.ActiveRepository()
 	}
 	repo := activeRepo
-	if profile.Schedule != nil && profile.Schedule.Repository != "" {
+	if profile.Schedule != nil {
 		repo = profile.Schedule.Repository
 	}
 	out.Repository = repo
@@ -356,6 +355,8 @@ func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 		switch {
 		case out.Paused:
 			out.Next = vaulticT("Aucune — la planification est en pause.")
+		case repo == "":
+			out.Next = vaulticT("Aucun dépôt sélectionné")
 		case h.Coordinator != nil && h.Coordinator.Overdue(profile.Name):
 			out.Next = vaulticT("En retard — en attente du mot de passe du dépôt.")
 		case plan.Due:
@@ -380,14 +381,10 @@ func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 			out.Activity = fmt.Sprintf(vaulticT("Sauvegarde %s en cours depuis %s (profil « %s »)."),
 				strings.ToLower(vaulticTriggerLabel(run.Job.Trigger)), vaulticFormatDuration(now.Sub(run.Started)), run.Job.Profile)
 		}
-		if h.Coordinator.Overdue(profile.Name) {
-			if repo != activeRepo {
-				out.Warning = vaulticT("Une sauvegarde planifiée est en retard : activez le dépôt de destination sur la page Dépôts. Elle ne sera pas considérée comme réalisée.")
-			} else if !h.Credentials() {
-				out.Warning = vaulticT("Une sauvegarde planifiée est en retard : saisissez le mot de passe du dépôt (page Dépôts). Elle ne sera pas considérée comme réalisée.")
-			}
-		} else if profile.Schedule != nil && profile.Schedule.Active() && repo != activeRepo {
-			out.Warning = vaulticT("Le dépôt de destination n'est pas actif. Activez-le sur la page Dépôts avant la prochaine sauvegarde.")
+		if profile.Schedule != nil && profile.Schedule.Active() && repo == "" {
+			out.Warning = vaulticT("Sélectionnez un dépôt dans Dépôts avant d'activer la planification.")
+		} else if h.Coordinator.Overdue(profile.Name) {
+			out.Warning = vaulticT("Une sauvegarde planifiée est en retard : saisissez le mot de passe du dépôt (page Dépôts). Elle ne sera pas considérée comme réalisée.")
 		}
 	}
 	if profile.Schedule != nil && profile.Schedule.Active() {

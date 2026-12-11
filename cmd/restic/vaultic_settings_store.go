@@ -4,16 +4,9 @@ import "path/filepath"
 
 // vaulticPrepareLoadedSettings normalises settings right after loading.
 //
-// Schedules created before destinations existed targeted the active
-// repository implicitly; that destination is pinned once so later changes of
-// the active repository never silently redirect scheduled backups. Relative
-// sources are resolved against the application folder.
+// Relative sources are resolved against the application folder. Legacy
+// schedules without an explicit destination wait for the user to select one.
 func vaulticPrepareLoadedSettings(s *vaulticSettings) {
-	for i := range s.Profiles {
-		if schedule := s.Profiles[i].Schedule; schedule != nil && schedule.Repository == "" {
-			schedule.Repository = s.Repository
-		}
-	}
 	for _, profile := range s.Profiles {
 		for i, source := range profile.Sources {
 			if !filepath.IsAbs(source) {

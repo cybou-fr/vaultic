@@ -42,8 +42,7 @@ func newAutomationFixture(t *testing.T) *automationFixture {
 	env := vaulticCoordinatorEnv{
 		Now: func() time.Time { return f.now }, Location: func() *time.Location { return loc },
 		Profiles:       func() []vaulticBackupProfile { return []vaulticBackupProfile{f.profile} },
-		Repository:     func() string { return "local:/repo" },
-		HasCredentials: func() bool { return f.creds }, Paused: func() bool { return f.paused },
+		HasCredentials: func(repo string) bool { return repo == "local:/repo" && f.creds }, Paused: func() bool { return f.paused },
 		SaveSlot: func(string, time.Time) error { return nil }, Start: func(vaulticJob) bool { return false },
 	}
 	f.coord = newVaulticCoordinator(&f.busy, env, f.history, newVaulticNotifier(func() vaulticNotifyPrefs { return f.prefs }, func(string, string) { f.notified++ }, func() time.Time { return f.now }))
@@ -65,7 +64,7 @@ func newAutomationFixture(t *testing.T) *automationFixture {
 		Notify: func() vaulticNotifyPrefs { return f.prefs }, SetNotify: func(p vaulticNotifyPrefs) { f.prefs = p },
 		Coordinator: f.coord, History: f.history, Now: func() time.Time { return f.now },
 		ActiveRepository: func() string { return "local:/repo" },
-		Credentials:      func() bool { return f.creds }, Location: func() *time.Location { return loc },
+		Location:         func() *time.Location { return loc },
 	})
 	return f
 }
@@ -176,7 +175,7 @@ func TestVaulticAutomationSummaryTexts(t *testing.T) {
 	if sum = vaulticSummarize(f.ui.hooks); !strings.Contains(sum.Schedule, "désactivée") || !strings.Contains(sum.Next, "désactivée") {
 		t.Fatalf("disabled: %+v", sum)
 	}
-	f.profile.Schedule = &vaulticSchedule{Kind: vaulticScheduleDaily, Time: "02:30", Enabled: true, LastSlot: at(f.loc, 2026, time.June, 10, 2, 30).Format(time.RFC3339)}
+	f.profile.Schedule = &vaulticSchedule{Kind: vaulticScheduleDaily, Time: "02:30", Enabled: true, Repository: "local:/repo", LastSlot: at(f.loc, 2026, time.June, 10, 2, 30).Format(time.RFC3339)}
 	sum = vaulticSummarize(f.ui.hooks)
 	if sum.Schedule != "Chaque jour à 02:30" || sum.Next != "jeu. 11 juin 2026 à 02:30" {
 		t.Fatalf("enabled: %+v", sum)
@@ -262,7 +261,7 @@ func TestVaulticCaptureAutomationScreens(t *testing.T) {
 	}
 	f := newAutomationFixture(t)
 	fyne.CurrentApp().Settings().SetTheme(&vaulticVisualTheme{})
-	f.profile.Schedule = &vaulticSchedule{Kind: vaulticScheduleWeekly, Enabled: true, Time: "20:00", Weekdays: []int{1, 4}, LastSlot: at(f.loc, 2026, time.June, 8, 20, 0).Format(time.RFC3339)}
+	f.profile.Schedule = &vaulticSchedule{Kind: vaulticScheduleWeekly, Enabled: true, Time: "20:00", Repository: "local:/repo", Weekdays: []int{1, 4}, LastSlot: at(f.loc, 2026, time.June, 8, 20, 0).Format(time.RFC3339)}
 	base := f.now.Add(-6 * 24 * time.Hour)
 	records := []vaulticRunRecord{
 		{ID: "1", Profile: "Documents", Repository: "local:/repo", Trigger: vaulticTriggerScheduled, Status: vaulticStatusSuccess, Files: 1284, Bytes: 734003200, SnapshotID: "4a5b6c7d8e9f0011", DurationMs: 83000},

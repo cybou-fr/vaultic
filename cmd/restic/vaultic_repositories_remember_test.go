@@ -123,3 +123,17 @@ func TestVaulticForgettingARepositoryAndEditingItsAddressKeepSecretsConsistent(t
 	_ = f.store.Set(vaulticSecretKey("/data/repo-b"), "pw-b")
 	f.c.forget(f.settings.Depots[1])
 }
+func TestVaulticPasswordForInactiveDepotUsesOnlyItsRememberedSecret(t *testing.T) {
+	f := newReposFixture(t)
+	f.settings.Depots[1].RememberPassword = true
+	if err := f.store.Set(vaulticSecretKey("/data/repo-b"), "test-password-b"); err != nil {
+		t.Fatal(err)
+	}
+	f.c.Password.SetText("test-password-a")
+	if got := f.c.PasswordFor("/data/repo-b"); got != "test-password-b" {
+		t.Fatal("wrong password for inactive depot")
+	}
+	if got := f.c.PasswordFor("/data/missing"); got != "" {
+		t.Fatal("an unrelated depot received credentials")
+	}
+}

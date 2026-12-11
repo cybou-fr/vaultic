@@ -351,7 +351,7 @@ func vaulticMain(startHidden bool) {
 		Settings:      &saved,
 		Persist:       func() error { return persist(saved.Depots, repos.Active()) },
 		Repository:    func() string { return repos.Active() },
-		Password:      func() string { return repos.Password.Text },
+		PasswordFor:   repos.PasswordFor,
 		CloudAuth:     func(repo string) vaulticCloudAuth { return repos.Sessions.get(repo) },
 		ProfileName:   func() string { return profiles.Current().Name },
 		History:       historyStore,
@@ -428,7 +428,11 @@ func vaulticMain(startHidden bool) {
 	automationUI = newVaulticAutomationUI(vaulticAutomationHooks{
 		Profile: func() vaulticBackupProfile { return profiles.Current() },
 		SetSchedule: func(schedule vaulticSchedule) error {
-			next, err := vaulticApplySchedule(saved.Profiles, profiles.Index(), schedule, repos.Active(), time.Now())
+			destination := repos.Active()
+			if current := profiles.Current().Schedule; current != nil && current.Repository != "" {
+				destination = current.Repository
+			}
+			next, err := vaulticApplySchedule(saved.Profiles, profiles.Index(), schedule, destination, time.Now())
 			if err != nil {
 				return err
 			}
@@ -459,7 +463,6 @@ func vaulticMain(startHidden bool) {
 		},
 		Coordinator: backup.Coord, History: historyStore, Now: time.Now,
 		ActiveRepository: func() string { return repos.Active() },
-		Credentials:      func() bool { return repos.Password.Text != "" },
 		Location:         func() *time.Location { return time.Local },
 	})
 	retention = newVaulticRetentionController(vaulticRetentionHooks{

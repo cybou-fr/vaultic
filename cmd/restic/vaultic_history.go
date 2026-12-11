@@ -18,10 +18,12 @@ const (
 	vaulticTriggerScheduled = "scheduled"
 	vaulticTriggerRetention = "retention"
 
-	vaulticStatusSuccess   = "success"
-	vaulticStatusFailure   = "failure"
-	vaulticStatusCancelled = "cancelled"
-	vaulticStatusSkipped   = "skipped"
+	vaulticStatusSuccess     = "success"
+	vaulticStatusFailure     = "failure"
+	vaulticStatusCancelled   = "cancelled"
+	vaulticStatusSkipped     = "skipped"
+	vaulticStatusRunning     = "running"
+	vaulticStatusInterrupted = "interrupted"
 
 	vaulticHistoryLimit   = 300 // records kept in total
 	vaulticSummaryLimit   = 200 // characters of an error summary
@@ -32,19 +34,20 @@ const (
 // repository password, cloud credentials or raw engine output: only fixed,
 // French summaries and a short, sanitized error line.
 type vaulticRunRecord struct {
-	ID         string    `json:"id"`
-	Profile    string    `json:"profile"`
-	Repository string    `json:"repository"` // display form, no credentials
-	Trigger    string    `json:"trigger"`
-	Status     string    `json:"status"`
-	CatchUp    bool      `json:"catch_up,omitempty"`
-	Started    time.Time `json:"started"`
-	Ended      time.Time `json:"ended"`
-	DurationMs int64     `json:"duration_ms"`
-	Files      uint64    `json:"files,omitempty"`
-	Bytes      uint64    `json:"bytes,omitempty"`
-	SnapshotID string    `json:"snapshot_id,omitempty"`
-	Summary    string    `json:"summary,omitempty"`
+	ID         string     `json:"id"`
+	Profile    string     `json:"profile"`
+	Repository string     `json:"repository"` // display form, no credentials
+	Trigger    string     `json:"trigger"`
+	Status     string     `json:"status"`
+	CatchUp    bool       `json:"catch_up,omitempty"`
+	Slot       *time.Time `json:"slot,omitempty"`
+	Started    time.Time  `json:"started"`
+	Ended      time.Time  `json:"ended"`
+	DurationMs int64      `json:"duration_ms"`
+	Files      uint64     `json:"files,omitempty"`
+	Bytes      uint64     `json:"bytes,omitempty"`
+	SnapshotID string     `json:"snapshot_id,omitempty"`
+	Summary    string     `json:"summary,omitempty"`
 }
 
 func (r vaulticRunRecord) Duration() time.Duration {
@@ -61,6 +64,10 @@ func vaulticStatusLabel(status string) string {
 		return vaulticT("Annulée")
 	case vaulticStatusSkipped:
 		return vaulticT("Ignorée")
+	case vaulticStatusRunning:
+		return vaulticT("En cours")
+	case vaulticStatusInterrupted:
+		return vaulticT("Interrompue")
 	}
 	return vaulticT("Inconnue")
 }
@@ -107,11 +114,12 @@ func vaulticSanitizeSummary(message string, redact func(string) string) string {
 // settings. Writes are atomic (temporary file, flush, rename) and the file is
 // bounded, so a crash never leaves a truncated history.
 type vaulticHistoryStore struct {
-	mu      sync.Mutex
-	path    string
-	limit   int
-	records []vaulticRunRecord
-	loaded  bool
+	mu        sync.Mutex
+	path      string
+	limit     int
+	records   []vaulticRunRecord
+	loaded    bool
+	loadBlock error
 }
 
 type vaulticHistoryFile struct {
@@ -127,11 +135,17 @@ func newVaulticHistoryStore(path string) *vaulticHistoryStore {
 	return &vaulticHistoryStore{path: path, limit: vaulticHistoryLimit}
 }
 
-func (h *vaulticHistoryStore) load() error {
+func (h *vaulticHistoryStore) load() (err error) {
 	if h.loaded {
-		return nil
+		return h.loadBlock
 	}
 	h.loaded = true
+	quarantined := false
+	defer func() {
+		if !quarantined {
+			h.loadBlock = err
+		}
+	}()
 	info, err := os.Lstat(h.path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
@@ -150,10 +164,21 @@ func (h *vaulticHistoryStore) load() error {
 	if err := json.Unmarshal(raw, &file); err != nil {
 		// A damaged history must not block backups: start afresh and keep the
 		// damaged file aside for inspection.
-		_ = os.Rename(h.path, h.path+".damaged")
+		if moveErr := os.Rename(h.path, h.path+".damaged"); moveErr != nil {
+			return errors.Join(err, moveErr)
+		}
+		// The invalid file has been preserved, so later writes are safe.
+		quarantined = true
 		return fmt.Errorf(vaulticT("Historique illisible, un nouvel historique a été créé : %w"), err)
 	}
+	if file.Version > vaulticHistoryVersion || file.Version < 0 {
+		return fmt.Errorf(vaulticT("Version d’historique non prise en charge : %d"), file.Version)
+	}
 	for _, r := range file.Records {
+		if r.Status == vaulticStatusRunning {
+			r.Status = vaulticStatusInterrupted
+			r.Summary = vaulticT("Erreur interne pendant la sauvegarde.")
+		}
 		r.Summary = vaulticSanitizeSummary(r.Summary, nil)
 		h.records = append(h.records, r)
 	}
@@ -161,6 +186,52 @@ func (h *vaulticHistoryStore) load() error {
 		h.records = h.records[len(h.records)-h.limit:]
 	}
 	return nil
+}
+
+// checkpoint replaces a run in place. Failed writes leave the previous
+// in-memory record intact, matching the last completed write to disk.
+func (h *vaulticHistoryStore) checkpoint(record vaulticRunRecord) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	_ = h.load()
+	if h.loadBlock != nil {
+		return h.loadBlock
+	}
+	record.Summary = vaulticSanitizeSummary(record.Summary, nil)
+	previous := h.records
+	h.records = append([]vaulticRunRecord(nil), previous...)
+	replaced := false
+	for i := range h.records {
+		if h.records[i].ID == record.ID {
+			h.records[i] = record
+			replaced = true
+			break
+		}
+	}
+	if !replaced {
+		h.records = append(h.records, record)
+	}
+	if len(h.records) > h.limit {
+		h.records = h.records[len(h.records)-h.limit:]
+	}
+	if err := h.saveLocked(); err != nil {
+		h.records = previous
+		return err
+	}
+	return nil
+}
+
+func (h *vaulticHistoryStore) hasScheduledSlot(job vaulticJob) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	_ = h.load()
+	for _, record := range h.records {
+		if record.Trigger == job.Trigger && record.Profile == job.Profile &&
+			record.Repository == vaulticSafeLocation(job.Repository) && record.Slot != nil && record.Slot.Equal(job.Slot) {
+			return true
+		}
+	}
+	return false
 }
 
 // Load reads the history from disk (once).
@@ -205,6 +276,9 @@ func (h *vaulticHistoryStore) Append(r vaulticRunRecord) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	loadErr := h.load()
+	if h.loadBlock != nil {
+		return h.loadBlock
+	}
 	r.Summary = vaulticSanitizeSummary(r.Summary, nil)
 	h.records = append(h.records, r)
 	if len(h.records) > h.limit {
@@ -256,7 +330,9 @@ func (h *vaulticHistoryStore) Len() int {
 func (h *vaulticHistoryStore) RenameProfile(oldName, newName string) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	_ = h.load()
+	if err := h.load(); err != nil {
+		return err
+	}
 	changed := false
 	for i := range h.records {
 		if h.records[i].Profile == oldName {

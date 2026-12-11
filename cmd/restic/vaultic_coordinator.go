@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
+	"sort"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -23,6 +25,8 @@ type vaulticJob struct {
 	Trigger    string
 	Slot       time.Time // scheduled runs: the slot being served
 	CatchUp    bool
+	Sources    []string
+	Excludes   []string
 	// Redact masks the restic password and session credentials in any text
 	// that is stored or shown. It must be set by the caller.
 	Redact func(string) string
@@ -43,8 +47,7 @@ type vaulticCoordinatorEnv struct {
 	Now            func() time.Time
 	Location       func() *time.Location
 	Profiles       func() []vaulticBackupProfile
-	Repository     func() string
-	HasCredentials func() bool
+	HasCredentials func(repository string) bool
 	Paused         func() bool
 	// SaveSlot persists the latest handled slot of a profile's schedule.
 	SaveSlot func(profile string, slot time.Time) error
@@ -74,14 +77,14 @@ type vaulticCoordinator struct {
 	history  *vaulticHistoryStore
 	notifier *vaulticNotifier
 
-	mu     sync.Mutex
-	active *vaulticActiveRun
-	cancel context.CancelFunc
-	done   chan struct{}
-	slots  map[string]*vaulticSlotState
+	mu          sync.Mutex
+	active      *vaulticActiveRun
+	cancel      context.CancelFunc
+	done        chan struct{}
+	slots       map[string]*vaulticSlotState
+	lastStarted string // scheduler thread only
 	// lastReport is the (redacted) text report of the latest run.
 	lastReport string
-	seq        atomic.Uint64
 	// OnChange is called (from any goroutine) after a run starts or ends.
 	OnChange func()
 	// OnPersistenceError receives errors that should be surfaced in the GUI.
@@ -143,7 +146,7 @@ func (c *vaulticCoordinator) Shutdown(timeout time.Duration) bool {
 }
 
 func (c *vaulticCoordinator) newID(at time.Time) string {
-	return fmt.Sprintf("%d-%d", at.UnixMilli(), c.seq.Add(1))
+	return fmt.Sprintf("%d-%s", at.UnixMilli(), rand.Text())
 }
 
 func (c *vaulticCoordinator) changed() {
@@ -199,7 +202,32 @@ func (c *vaulticCoordinator) RunAcquired(job vaulticJob, exec vaulticExec) (reco
 	c.mu.Lock()
 	c.active, c.cancel, c.done = &vaulticActiveRun{Job: job, Started: started}, cancel, done
 	c.mu.Unlock()
+	defer func() {
+		cancel()
+		c.mu.Lock()
+		c.active, c.cancel, c.done = nil, nil, nil
+		c.mu.Unlock()
+		c.busy.Store(false)
+		close(done)
+		c.changed()
+	}()
 	c.changed()
+
+	pending := vaulticRunRecord{ID: c.newID(started), Profile: job.Profile,
+		Repository: vaulticSafeLocation(job.Repository), Trigger: job.Trigger,
+		Status: vaulticStatusRunning, Started: started, CatchUp: job.CatchUp}
+	if job.Trigger == vaulticTriggerScheduled {
+		pending.Slot = &job.Slot
+	}
+	if err := c.history.checkpoint(pending); err != nil {
+		pending.Status = vaulticStatusFailure
+		pending.Summary = vaulticT("Erreur interne pendant la sauvegarde.")
+		c.mu.Lock()
+		c.lastReport = pending.Summary
+		c.mu.Unlock()
+		c.persistenceError(err)
+		return pending
+	}
 
 	report := &vaulticBackupReport{started: started, profile: job.Profile}
 	var err error
@@ -219,16 +247,22 @@ func (c *vaulticCoordinator) RunAcquired(job vaulticJob, exec vaulticExec) (reco
 	persistFailed := false
 	_, details, resultErr := report.result(err)
 	record = c.buildRecord(job, report, resultErr, started, ended)
+	record.ID, record.Slot = pending.ID, pending.Slot
 	c.mu.Lock()
 	c.lastReport = job.Redact(details)
 	c.mu.Unlock()
 
-	cancel()
-	c.mu.Lock()
-	c.active, c.cancel, c.done = nil, nil, nil
-	c.mu.Unlock()
 	// Persist before releasing the gate, so the next run sees this one.
-	if job.Trigger == vaulticTriggerScheduled {
+	if e := c.history.checkpoint(record); e != nil {
+		persistFailed = true
+		record.Status = vaulticStatusInterrupted
+		record.Summary = vaulticT("Attention : historique ou planification non enregistré(e).")
+		c.mu.Lock()
+		c.lastReport = record.Summary
+		c.mu.Unlock()
+		c.persistenceError(fmt.Errorf(vaulticT("historique non enregistré : %w"), e))
+	}
+	if job.Trigger == vaulticTriggerScheduled && !persistFailed {
 		saveSlot := c.env.SaveSlotWorker
 		if saveSlot == nil {
 			saveSlot = c.env.SaveSlot
@@ -239,10 +273,6 @@ func (c *vaulticCoordinator) RunAcquired(job vaulticJob, exec vaulticExec) (reco
 				c.persistenceError(fmt.Errorf(vaulticT("créneau de sauvegarde non enregistré : %w"), e))
 			}
 		}
-	}
-	if e := c.history.Append(record); e != nil {
-		persistFailed = true
-		c.persistenceError(fmt.Errorf(vaulticT("historique non enregistré : %w"), e))
 	}
 	c.notifyRecord(record)
 	c.mu.Lock()
@@ -259,9 +289,6 @@ func (c *vaulticCoordinator) RunAcquired(job vaulticJob, exec vaulticExec) (reco
 		st.Overdue = false
 	}
 	c.mu.Unlock()
-	c.busy.Store(false)
-	close(done)
-	c.changed()
 	return record
 }
 
@@ -271,7 +298,7 @@ func (c *vaulticCoordinator) buildRecord(job vaulticJob, report *vaulticBackupRe
 	status := report.status
 	report.mu.Unlock()
 	record := vaulticRunRecord{
-		ID: c.newID(started), Profile: job.Profile, Repository: vaulticSafeLocation(job.Repository),
+		Profile: job.Profile, Repository: vaulticSafeLocation(job.Repository),
 		Trigger: job.Trigger, CatchUp: job.CatchUp, Started: started, Ended: ended,
 		DurationMs: ended.Sub(started).Milliseconds(),
 	}
@@ -378,12 +405,17 @@ func (c *vaulticCoordinator) Tick() {
 		return
 	}
 	now, loc := c.env.Now(), c.env.Location()
-	for _, profile := range c.env.Profiles() {
+	profiles := c.env.Profiles()
+	sort.Slice(profiles, func(i, j int) bool { return profiles[i].Name < profiles[j].Name })
+	start := sort.Search(len(profiles), func(i int) bool { return profiles[i].Name > c.lastStarted })
+	for i := range profiles {
+		profile := profiles[(start+i)%len(profiles)]
 		if profile.Schedule == nil || !profile.Schedule.Active() {
 			continue
 		}
 		c.warnIfStale(profile, now)
 		if c.tickProfile(profile, now, loc) {
+			c.lastStarted = profile.Name
 			return // one engine operation at a time
 		}
 	}
@@ -436,10 +468,17 @@ func (c *vaulticCoordinator) tickProfile(profile vaulticBackupProfile, now time.
 	}
 
 	targetRepo := profile.Schedule.Repository
-	if targetRepo == "" {
-		targetRepo = c.env.Repository()
-	} // legacy schedules and test harnesses
-	job := vaulticJob{Profile: profile.Name, Repository: targetRepo, Trigger: vaulticTriggerScheduled, Slot: plan.Slot, CatchUp: plan.CatchUp}
+	job := vaulticJob{Profile: profile.Name, Repository: targetRepo, Trigger: vaulticTriggerScheduled, Slot: plan.Slot, CatchUp: plan.CatchUp,
+		Sources: append([]string(nil), profile.Sources...), Excludes: append([]string(nil), profile.Excludes...)}
+	if c.history.hasScheduledSlot(job) {
+		c.mu.Lock()
+		st.Handled = plan.Slot
+		c.mu.Unlock()
+		if c.env.SaveSlot != nil {
+			c.persistenceError(c.env.SaveSlot(profile.Name, plan.Slot))
+		}
+		return false
+	}
 	finishSkipped := func(reason string) {
 		c.recordSkipped(job, reason)
 		c.mu.Lock()
@@ -455,7 +494,7 @@ func (c *vaulticCoordinator) tickProfile(profile vaulticBackupProfile, now time.
 		finishSkipped(vaulticT("Aucune source n'est sélectionnée pour ce profil."))
 		return false
 	}
-	if job.Repository == "" || job.Repository != c.env.Repository() || !c.env.HasCredentials() {
+	if job.Repository == "" || !c.env.HasCredentials(job.Repository) {
 		c.mu.Lock()
 		first := !st.Overdue
 		st.Overdue = true
@@ -464,8 +503,6 @@ func (c *vaulticCoordinator) tickProfile(profile vaulticBackupProfile, now time.
 			reason := vaulticT("Mot de passe du dépôt non disponible : la sauvegarde planifiée attend.")
 			if job.Repository == "" {
 				reason = vaulticT("Aucun dépôt de destination : la sauvegarde planifiée attend.")
-			} else if job.Repository != c.env.Repository() {
-				reason = vaulticT("Activez le dépôt prévu pour ce profil avant la sauvegarde planifiée.")
 			}
 			rec := c.recordSkippedQuiet(job, reason)
 			c.notifier.Notify(vaulticNotifyOverdue, profile.Name+"|"+plan.Slot.UTC().Format(time.RFC3339), vaulticT("Sauvegarde en retard"),

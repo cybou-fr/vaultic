@@ -75,10 +75,10 @@ type vaulticBackupHooks struct {
 	Settings *vaulticSettings
 	// Persist saves the settings (profiles, depots, scheduler state).
 	Persist func() error
-	// Repository, Password and CloudAuth describe the active repository.
-	Repository func() string
-	Password   func() string
-	CloudAuth  func(repo string) vaulticCloudAuth
+	// Repository is used only for manual runs.
+	Repository  func() string
+	PasswordFor func(repo string) string
+	CloudAuth   func(repo string) vaulticCloudAuth
 	// ProfileName is the profile selected for a manual backup.
 	ProfileName func() string
 
@@ -130,8 +130,7 @@ func newVaulticBackupController(hooks vaulticBackupHooks) *vaulticBackupControll
 			}
 			return out
 		},
-		Repository:     hooks.Repository,
-		HasCredentials: func() bool { return hooks.Password() != "" },
+		HasCredentials: func(repo string) bool { return hooks.PasswordFor(repo) != "" },
 		Paused:         func() bool { return hooks.Settings.SchedulerPaused },
 		SaveSlot:       c.saveSlot,
 		// UI-owned settings change on the Fyne thread. A worker waits until
@@ -141,7 +140,7 @@ func newVaulticBackupController(hooks vaulticBackupHooks) *vaulticBackupControll
 			fyne.DoAndWait(func() { saveErr = c.saveSlot(profile, slot) })
 			return saveErr
 		},
-		Start: func(job vaulticJob) bool { return c.Launch(job.Trigger, job.Profile, job.Slot, job.CatchUp) },
+		Start: c.launchJob,
 	}, hooks.History, newVaulticNotifier(
 		hooks.NotifyPrefs,
 		func(title, body string) {
@@ -212,13 +211,28 @@ func (c *vaulticBackupController) UpdateState(busy bool, hasSources bool) {
 // Manual launches explain a refusal in a dialog; scheduled ones stay silent
 // (the coordinator records and notifies).
 func (c *vaulticBackupController) Launch(trigger, profileName string, slot time.Time, catchUp bool) bool {
-	h := c.hooks
-	profile, found := vaulticFindProfile(h.Settings.Profiles, profileName)
-	manual := trigger == vaulticTriggerManual
-	if !found || len(profile.Sources) == 0 {
+	profile, found := vaulticFindProfile(c.hooks.Settings.Profiles, profileName)
+	if !found {
 		return false
 	}
-	repo, password := h.Repository(), h.Password()
+	repo := c.hooks.Repository()
+	if trigger == vaulticTriggerScheduled {
+		if profile.Schedule == nil {
+			return false
+		}
+		repo = profile.Schedule.Repository
+	}
+	return c.launchJob(vaulticJob{Profile: profileName, Repository: repo, Trigger: trigger, Slot: slot, CatchUp: catchUp,
+		Sources: append([]string(nil), profile.Sources...), Excludes: append([]string(nil), profile.Excludes...)})
+}
+
+func (c *vaulticBackupController) launchJob(job vaulticJob) bool {
+	h := c.hooks
+	manual := job.Trigger == vaulticTriggerManual
+	if c.stopped || len(job.Sources) == 0 {
+		return false
+	}
+	repo, password := job.Repository, h.PasswordFor(job.Repository)
 	if repo == "" || password == "" {
 		if manual {
 			dialog.ShowInformation(vaulticT("Informations manquantes"), vaulticT("Indiquez un dépôt et son mot de passe."), h.Window)
@@ -233,22 +247,22 @@ func (c *vaulticBackupController) Launch(trigger, profileName string, slot time.
 	}
 	cloudAuth := h.CloudAuth(repo)
 	redact := vaulticRedactCloudSecrets(vaulticRedactOperation(password), cloudAuth)
-	title := vaulticBackupTitle(trigger)
+	title := vaulticBackupTitle(job.Trigger)
 	h.Runner.SetCancel(c.Coord.Cancel)
 	h.Panel.Reserve()
 	h.SetBusy(true)
 	h.Panel.Progress.SetValue(0)
 	h.Panel.Status.SetText(title + "…")
-	h.Log(vaulticT("Début : ") + title + vaulticT(" — profil « ") + profileName + " »")
+	h.Log(vaulticT("Début : ") + title + vaulticT(" — profil « ") + job.Profile + " »")
 	gopts := global.Options{
 		Repo: vaulticResolvedRepository(repo), Password: password, Backends: vaulticBackendsForSession(cloudAuth),
 		JSON: true, Verbosity: 1,
 	}
-	exec := vaulticBackupExecutor(gopts, append([]string(nil), profile.Sources...), append([]string(nil), profile.Excludes...),
+	exec := vaulticBackupExecutor(gopts, job.Sources, job.Excludes,
 		func(report *vaulticBackupReport, line string) {
 			h.Runner.Handle(context.Background(), title, line, report, redact)
 		})
-	job := vaulticJob{Profile: profileName, Repository: repo, Trigger: trigger, Slot: slot, CatchUp: catchUp, Redact: redact}
+	job.Redact = redact
 	go func() {
 		record := c.Coord.RunAcquired(job, exec)
 		fyne.Do(func() {

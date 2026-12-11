@@ -63,15 +63,15 @@ func TestVaulticFindProfileTitleAndSlot(t *testing.T) {
 	}
 }
 
-func TestVaulticPrepareLoadedSettingsPinsScheduleAndResolvesSources(t *testing.T) {
+func TestVaulticPrepareLoadedSettingsPreservesDestinationsAndResolvesSources(t *testing.T) {
 	abs := filepath.Join(t.TempDir(), "docs")
 	s := vaulticSettings{Repository: "/repo/a", Profiles: []vaulticBackupProfile{
 		{Name: "A", Sources: []string{abs, "relative-dir"}, Schedule: &vaulticSchedule{Kind: vaulticScheduleDaily, Enabled: true, Time: "09:00"}},
 		{Name: "B", Schedule: &vaulticSchedule{Kind: vaulticScheduleDaily, Enabled: true, Time: "10:00", Repository: "/repo/b"}},
 	}}
 	vaulticPrepareLoadedSettings(&s)
-	if s.Profiles[0].Schedule.Repository != "/repo/a" {
-		t.Fatalf("legacy schedule must be pinned to the active repository: %q", s.Profiles[0].Schedule.Repository)
+	if s.Profiles[0].Schedule.Repository != "" {
+		t.Fatalf("legacy schedule acquired an unconfirmed destination: %q", s.Profiles[0].Schedule.Repository)
 	}
 	if s.Profiles[1].Schedule.Repository != "/repo/b" {
 		t.Fatal("an existing destination must not change")

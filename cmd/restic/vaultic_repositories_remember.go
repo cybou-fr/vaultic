@@ -112,3 +112,22 @@ func (c *vaulticRepositoriesController) moveRemembered(oldLocation, newLocation 
 	}
 	_ = c.secrets.Delete(vaulticSecretKey(oldLocation))
 }
+
+// PasswordFor resolves only credentials associated with the requested depot.
+func (c *vaulticRepositoriesController) PasswordFor(location string) string {
+	if location == "" {
+		return ""
+	}
+	if location == c.active && c.Password.Text != "" {
+		return c.Password.Text
+	}
+	depot, ok := vaulticFindSavedDepot(c.settings.Depots, location)
+	if !ok || !depot.RememberPassword || !c.secrets.Available() {
+		return ""
+	}
+	password, err := c.secrets.Get(vaulticSecretKey(depot.Location))
+	if err != nil {
+		return ""
+	}
+	return password
+}
