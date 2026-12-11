@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -13,8 +14,10 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"testing"
 
+	"github.com/restic/restic/internal/backend"
 	"github.com/restic/restic/internal/global"
 )
 
@@ -185,6 +188,60 @@ func e2eRestore(t *testing.T, repo, password, snapshotID string) string {
 		t.Fatalf("restore: %v", err)
 	}
 	return dest
+}
+
+type vaulticFailPackWrites struct {
+	backend.Backend
+	failed *atomic.Bool
+}
+
+func (b vaulticFailPackWrites) Save(ctx context.Context, h backend.Handle, rd backend.RewindReader) error {
+	if h.Type == backend.PackFile {
+		b.failed.Store(true)
+		return errors.New("injected pack write failure")
+	}
+	return b.Backend.Save(ctx, h, rd)
+}
+
+func TestVaulticE2ERepositoryWriteFailurePreservesExistingSnapshot(t *testing.T) {
+	tree := filepath.Join(t.TempDir(), "arbre-e2e")
+	e2eBuildTree(t, tree)
+	before := e2eSnapshotTree(t, tree)
+	repo, _ := initLocalTestRepository(t, e2ePassword)
+	snapshot, outcome, err := e2eBackup(t, repo, e2ePassword, []string{tree})
+	if err != nil || outcome != "Réussie" || !vaulticSnapshotID.MatchString(snapshot) {
+		t.Fatalf("initial backup: outcome=%q err=%v snapshot=%q", outcome, err, snapshot)
+	}
+	added := e2eEntry{path: "new-data.bin", size: 2 << 20, seed: 997}
+	if err := os.WriteFile(filepath.Join(tree, added.path), e2eContent(added), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	after := e2eSnapshotTree(t, tree)
+
+	opts := e2eOptions(repo, e2ePassword)
+	var failed atomic.Bool
+	opts.BackendTestHook = func(b backend.Backend) (backend.Backend, error) {
+		return vaulticFailPackWrites{Backend: b, failed: &failed}, nil
+	}
+	exec := vaulticBackupExecutor(opts, []string{tree}, nil, func(report *vaulticBackupReport, line string) {
+		vaulticRecordLine(report, line)
+	})
+	report := &vaulticBackupReport{}
+	outcome, _, err = report.result(exec(context.Background(), report))
+	if !failed.Load() || err == nil || outcome == "Réussie" || report.summary.SnapshotID != "" {
+		t.Fatalf("injected backup: write failed=%v outcome=%q err=%v snapshot=%q", failed.Load(), outcome, err, report.summary.SnapshotID)
+	}
+	if diff := e2eDiff(after, e2eSnapshotTree(t, tree)); diff != "" {
+		t.Fatalf("backup changed the source tree:\n%s", diff)
+	}
+	restored := e2eRestore(t, repo, e2ePassword, snapshot)
+	if diff := e2eDiff(before, e2eSnapshotTree(t, e2eFindRestoredRoot(t, restored, "arbre-e2e"))); diff != "" {
+		t.Fatalf("previous snapshot changed:\n%s", diff)
+	}
+	opts = e2eOptions(repo, e2ePassword)
+	if _, err := runCheck(context.Background(), CheckOptions{}, opts, nil, opts.Term); err != nil {
+		t.Fatalf("check after injected failure: %v", err)
+	}
 }
 
 func TestVaulticE2ERestoreIsByteForByte(t *testing.T) {
