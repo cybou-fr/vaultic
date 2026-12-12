@@ -10,9 +10,12 @@ import (
 	"time"
 )
 
+const retentionTestProfileID = "0123456789abcdef0123456789abcdef"
+const retentionTestOtherID = "fedcba9876543210fedcba9876543210"
+
 func snapAt(id string, t time.Time, host string, paths ...string) vaulticSnapshot {
 	full := strings.Repeat(id, 64)[:64]
-	return vaulticSnapshot{ID: full, ShortID: full[:8], Hostname: host, Time: t, Paths: paths}
+	return vaulticSnapshot{ID: full, ShortID: full[:8], Hostname: host, Time: t, Paths: paths, Tags: []string{vaulticProfileTag(retentionTestProfileID)}}
 }
 
 func TestVaulticRetentionValidationAndDescription(t *testing.T) {
@@ -49,7 +52,7 @@ func TestVaulticRetentionOnlyConsidersTheProfilesOwnSnapshots(t *testing.T) {
 		snapAt("b", base.Add(11*time.Hour), "pc", "/data/photos"),               // other sources
 		snapAt("c", base.Add(-100*time.Hour), "pc", "/data/docs", "/data/more"), // other source set
 	)
-	p, err := vaulticPreviewRetention(all, "Documents", "local:/repo", "PC", src, vaulticRetention{KeepLast: 2}, base)
+	p, err := vaulticPreviewRetention(all, "Documents", retentionTestProfileID, "local:/repo", "PC", src, vaulticRetention{KeepLast: 2}, base)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,11 +78,11 @@ func TestVaulticRetentionNeverRemovesTheOnlySnapshot(t *testing.T) {
 	base := time.Date(2026, 6, 10, 12, 0, 0, 0, time.UTC)
 	src := []string{"/data/docs"}
 	all := []vaulticSnapshot{snapAt("1", base, "pc", src...)}
-	p, err := vaulticPreviewRetention(all, "D", "r", "pc", src, vaulticRetention{KeepYearly: 1}, base)
+	p, err := vaulticPreviewRetention(all, "D", retentionTestProfileID, "r", "pc", src, vaulticRetention{KeepYearly: 1}, base)
 	if err != nil || len(p.Remove) != 0 || len(p.Keep) != 1 {
 		t.Fatalf("a single snapshot must stay: %+v %v", p, err)
 	}
-	if _, err := vaulticPreviewRetention(all, "D", "r", "pc", src, vaulticRetention{}, base); err == nil {
+	if _, err := vaulticPreviewRetention(all, "D", retentionTestProfileID, "r", "pc", src, vaulticRetention{}, base); err == nil {
 		t.Fatal("an empty policy must not produce a preview")
 	}
 }
@@ -92,7 +95,7 @@ func TestVaulticRetentionBucketsKeepOnePerDay(t *testing.T) {
 		all = append(all, snapAt(fmt.Sprintf("%x", day*2+1), base.AddDate(0, 0, -day).Add(-10*time.Hour), "pc", src...))
 		all = append(all, snapAt(fmt.Sprintf("%x", day*2+2), base.AddDate(0, 0, -day), "pc", src...))
 	}
-	p, err := vaulticPreviewRetention(all, "D", "r", "pc", src, vaulticRetention{KeepDaily: 3}, base)
+	p, err := vaulticPreviewRetention(all, "D", retentionTestProfileID, "r", "pc", src, vaulticRetention{KeepDaily: 3}, base)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +112,7 @@ func TestVaulticConfirmRetentionAcceptsOnlyAFreshUnchangedSubset(t *testing.T) {
 		all = append(all, snapAt(fmt.Sprintf("%x", i+1), base.Add(time.Duration(i)*time.Hour), "pc", src...))
 	}
 	policy := vaulticRetention{KeepLast: 2}
-	p, err := vaulticPreviewRetention(all, "D", "r", "pc", src, policy, base)
+	p, err := vaulticPreviewRetention(all, "D", retentionTestProfileID, "r", "pc", src, policy, base)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +165,7 @@ func TestVaulticRetentionDeletesOnlyThePreviewedSnapshotsOnARealRepository(t *te
 		if err := os.WriteFile(filepath.Join(dirA, "fichier.txt"), []byte(fmt.Sprintf("version %d de A", i)), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		id, outcome, err := e2eBackup(t, repo, e2ePassword, []string{dirA})
+		id, outcome, err := e2eBackup(t, repo, e2ePassword, []string{dirA}, retentionTestProfileID)
 		if err != nil || outcome != "Réussie" {
 			t.Fatalf("backup A%d: %q %v", i, outcome, err)
 		}
@@ -173,7 +176,7 @@ func TestVaulticRetentionDeletesOnlyThePreviewedSnapshotsOnARealRepository(t *te
 		if err := os.WriteFile(filepath.Join(dirB, "autre.txt"), []byte(fmt.Sprintf("version %d de B", i)), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		id, _, err := e2eBackup(t, repo, e2ePassword, []string{dirB})
+		id, _, err := e2eBackup(t, repo, e2ePassword, []string{dirB}, retentionTestOtherID)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -190,7 +193,7 @@ func TestVaulticRetentionDeletesOnlyThePreviewedSnapshotsOnARealRepository(t *te
 		t.Fatalf("listing: %d snapshots, %v", len(all), err)
 	}
 	now := time.Now()
-	preview, err := vaulticPreviewRetention(all, "A", repo, host, sourcesA, vaulticRetention{KeepLast: 2}, now)
+	preview, err := vaulticPreviewRetention(all, "A", retentionTestProfileID, repo, host, sourcesA, vaulticRetention{KeepLast: 2}, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,5 +255,26 @@ func TestVaulticRetentionDeletesOnlyThePreviewedSnapshotsOnARealRepository(t *te
 		if err := vaulticForgetSnapshots(ctx, opts, []string{bad}); err == nil {
 			t.Fatalf("%q must be refused", bad)
 		}
+	}
+}
+
+func TestVaulticRetentionDoesNotClaimMatchingUntaggedOrForeignSnapshots(t *testing.T) {
+	now := time.Now()
+	src := []string{"/docs"}
+	owned := snapAt("a", now, "pc", src...)
+	older := snapAt("b", now.Add(-time.Hour), "pc", src...)
+	legacy := snapAt("c", now.Add(-2*time.Hour), "pc", src...)
+	legacy.Tags = nil
+	foreign := snapAt("d", now.Add(-3*time.Hour), "pc", src...)
+	foreign.Tags = []string{vaulticProfileTag(retentionTestOtherID)}
+	ambiguous := snapAt("e", now.Add(-4*time.Hour), "pc", src...)
+	ambiguous.Tags = []string{vaulticProfileTag(retentionTestProfileID), vaulticProfileTag(retentionTestOtherID)}
+	p, err := vaulticPreviewRetention([]vaulticSnapshot{owned, older, legacy, foreign, ambiguous}, "Docs", retentionTestProfileID, "local:/repo", "pc", src, vaulticRetention{KeepLast: 1}, now)
+	if err != nil || len(p.Keep) != 1 || len(p.Remove) != 1 || p.Remove[0].ID != older.ID || p.Others != 3 {
+		t.Fatalf("unsafe scope: %+v %v", p, err)
+	}
+	p.ProfileID = retentionTestOtherID
+	if _, err := vaulticConfirmRetention(p, []vaulticSnapshot{owned, older, legacy, foreign, ambiguous}, "pc", src, now); err == nil {
+		t.Fatal("changing the preview identity must invalidate its fingerprint")
 	}
 }

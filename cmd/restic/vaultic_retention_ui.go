@@ -78,8 +78,7 @@ func newVaulticRetentionController(hooks vaulticRetentionHooks) *vaulticRetentio
 	c.details = widget.NewLabel("")
 	scroll := container.NewVScroll(c.details)
 	scroll.SetMinSize(fyne.NewSize(0, 150))
-	warning := vaulticWrappedLabel(vaulticT("Rien n'est supprimé automatiquement, ni après une sauvegarde ni par la planification. " +
-		"La suppression n'a lieu qu'après un aperçu et votre confirmation, et ne concerne que les instantanés de ce profil."))
+	warning := vaulticWrappedLabel(vaulticT("Rien n'est supprimé automatiquement, ni après une sauvegarde ni par la planification. Seuls les instantanés portant l'identifiant de ce profil peuvent être proposés à la suppression. Les anciennes sauvegardes sans identifiant et les instantanés externes restent intacts."))
 	warning.Importance = widget.WarningImportance
 	c.Content = container.NewVBox(
 		vaulticHeading(vaulticT("Conservation des instantanés"), 20),
@@ -183,6 +182,9 @@ func (c *vaulticRetentionController) save() {
 
 func (c *vaulticRetentionController) context() (profile vaulticBackupProfile, host string, err error) {
 	profile = c.hooks.Profile()
+	if !vaulticValidIdentity(profile.ID) {
+		return profile, "", errors.New(vaulticT("Le profil doit avoir un identifiant local enregistré."))
+	}
 	if len(profile.Sources) == 0 {
 		return profile, "", errors.New(vaulticT("Ce profil n'a aucune source."))
 	}
@@ -215,7 +217,7 @@ func (c *vaulticRetentionController) runPreview() {
 		if err != nil {
 			return err
 		}
-		built, err = vaulticPreviewRetention(all, profile.Name, repository, host, sources, policy, c.hooks.Now())
+		built, err = vaulticPreviewRetention(all, profile.Name, profile.ID, repository, host, sources, policy, c.hooks.Now())
 		return err
 	}, func() error {
 		c.preview = &built
@@ -258,7 +260,7 @@ func (c *vaulticRetentionController) confirmApply() {
 		return
 	}
 	policy, err := c.policy()
-	if err != nil || policy != p.Policy || c.hooks.Profile().Name != p.Profile || c.hooks.Repository() != p.Repository {
+	if err != nil || policy != p.Policy || c.hooks.Profile().Name != p.Profile || c.hooks.Profile().ID != p.ProfileID || c.hooks.Repository() != p.Repository {
 		c.invalidate()
 		dialog.ShowInformation(vaulticT("Aperçu périmé"), vaulticT("La politique, le profil ou le dépôt a changé : relancez l'aperçu."), c.hooks.Window)
 		return
@@ -273,14 +275,14 @@ func (c *vaulticRetentionController) confirmApply() {
 
 // vaulticRetentionReviewCurrent is checked again after the confirmation dialog.
 func vaulticRetentionReviewCurrent(preview *vaulticRetentionPreview, reviewed vaulticRetentionPreview, policy vaulticRetention, profile, repository string) bool {
-	return preview != nil && preview.Fingerprint == reviewed.Fingerprint &&
+	return preview != nil && preview.ProfileID == reviewed.ProfileID && preview.Fingerprint == reviewed.Fingerprint &&
 		preview.CreatedAt.Equal(reviewed.CreatedAt) && policy == reviewed.Policy &&
 		profile == reviewed.Profile && repository == reviewed.Repository
 }
 
 func (c *vaulticRetentionController) apply(reviewed vaulticRetentionPreview) {
 	policy, err := c.policy()
-	if err != nil || !vaulticRetentionReviewCurrent(c.preview, reviewed, policy, c.hooks.Profile().Name, c.hooks.Repository()) {
+	if err != nil || c.hooks.Profile().ID != reviewed.ProfileID || !vaulticRetentionReviewCurrent(c.preview, reviewed, policy, c.hooks.Profile().Name, c.hooks.Repository()) {
 		c.invalidate()
 		dialog.ShowInformation(vaulticT("Aperçu périmé"), vaulticT("La politique, le profil ou le dépôt a changé : relancez l'aperçu."), c.hooks.Window)
 		return

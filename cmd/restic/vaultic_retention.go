@@ -101,6 +101,7 @@ type vaulticRetentionItem struct {
 // the only thing the deletion step accepts.
 type vaulticRetentionPreview struct {
 	Profile     string
+	ProfileID   string
 	Repository  string
 	Policy      vaulticRetention
 	Keep        []vaulticRetentionItem
@@ -138,33 +139,33 @@ func vaulticSamePathSet(a, b []string) bool {
 	return true
 }
 
-// vaulticBelongsToProfile reports whether a snapshot was made by this profile:
-// same host and exactly the profile's sources. Anything else is not the
-// policy's business and is never listed for removal.
-func vaulticBelongsToProfile(sn vaulticSnapshot, host string, sources []string) bool {
-	return strings.EqualFold(sn.Hostname, host) && vaulticSamePathSet(sn.Paths, sources)
+// Require explicit native profile metadata AND the existing host/source
+// boundary. Old and external untagged snapshots remain untouched.
+func vaulticBelongsToProfile(sn vaulticSnapshot, profileID, host string, sources []string) bool {
+	return vaulticSnapshotOwnedBy(sn, profileID) &&
+		strings.EqualFold(sn.Hostname, host) && vaulticSamePathSet(sn.Paths, sources)
 }
 
-func vaulticRetentionFingerprint(profile, repository string, policy vaulticRetention, remove []vaulticRetentionItem) string {
+func vaulticRetentionFingerprint(profile, profileID, repository string, policy vaulticRetention, remove []vaulticRetentionItem) string {
 	ids := make([]string, len(remove))
 	for i, item := range remove {
 		ids[i] = item.ID
 	}
 	sort.Strings(ids)
 	h := sha256.New()
-	fmt.Fprintf(h, "%s\x00%s\x00%+v\x00%s", profile, repository, policy, strings.Join(ids, ","))
+	fmt.Fprintf(h, "%s\x00%s\x00%s\x00%+v\x00%s", profile, profileID, repository, policy, strings.Join(ids, ","))
 	return hex.EncodeToString(h.Sum(nil))[:24]
 }
 
 // vaulticEvaluateRetention applies the policy to the profile's snapshots.
-func vaulticEvaluateRetention(all []vaulticSnapshot, host string, sources []string, policy vaulticRetention) (keep, remove []vaulticRetentionItem, others int, err error) {
+func vaulticEvaluateRetention(all []vaulticSnapshot, profileID, host string, sources []string, policy vaulticRetention) (keep, remove []vaulticRetentionItem, others int, err error) {
 	if err := policy.Validate(); err != nil {
 		return nil, nil, 0, err
 	}
 	byPointer := map[*data.Snapshot]vaulticSnapshot{}
 	var group data.Snapshots
 	for _, sn := range all {
-		if !vaulticBelongsToProfile(sn, host, sources) {
+		if !vaulticBelongsToProfile(sn, profileID, host, sources) {
 			others++
 			continue
 		}
@@ -197,14 +198,17 @@ func vaulticEvaluateRetention(all []vaulticSnapshot, host string, sources []stri
 
 // vaulticPreviewRetention builds the preview the user must look at before
 // anything can be deleted.
-func vaulticPreviewRetention(all []vaulticSnapshot, profile, repository, host string, sources []string, policy vaulticRetention, now time.Time) (vaulticRetentionPreview, error) {
-	keep, remove, others, err := vaulticEvaluateRetention(all, host, sources, policy)
+func vaulticPreviewRetention(all []vaulticSnapshot, profile, profileID, repository, host string, sources []string, policy vaulticRetention, now time.Time) (vaulticRetentionPreview, error) {
+	if !vaulticValidIdentity(profileID) {
+		return vaulticRetentionPreview{}, errors.New(vaulticT("Le profil doit avoir un identifiant local enregistré."))
+	}
+	keep, remove, others, err := vaulticEvaluateRetention(all, profileID, host, sources, policy)
 	if err != nil {
 		return vaulticRetentionPreview{}, err
 	}
 	return vaulticRetentionPreview{
-		Profile: profile, Repository: repository, Policy: policy, Keep: keep, Remove: remove, Others: others, CreatedAt: now,
-		Fingerprint: vaulticRetentionFingerprint(profile, repository, policy, remove),
+		Profile: profile, ProfileID: profileID, Repository: repository, Policy: policy, Keep: keep, Remove: remove, Others: others, CreatedAt: now,
+		Fingerprint: vaulticRetentionFingerprint(profile, profileID, repository, policy, remove),
 	}, nil
 }
 
@@ -212,13 +216,13 @@ func vaulticPreviewRetention(all []vaulticSnapshot, profile, repository, host st
 // snapshots just before deleting. It returns the IDs that may be removed, which
 // are always a subset of what the preview showed.
 func vaulticConfirmRetention(p vaulticRetentionPreview, current []vaulticSnapshot, host string, sources []string, now time.Time) ([]string, error) {
-	if p.Fingerprint != vaulticRetentionFingerprint(p.Profile, p.Repository, p.Policy, p.Remove) {
+	if !vaulticValidIdentity(p.ProfileID) || p.Fingerprint != vaulticRetentionFingerprint(p.Profile, p.ProfileID, p.Repository, p.Policy, p.Remove) {
 		return nil, errors.New(vaulticT("L'aperçu a été modifié : recommencez l'aperçu."))
 	}
 	if now.Sub(p.CreatedAt) > vaulticRetentionPreviewTTL || now.Before(p.CreatedAt) {
 		return nil, errors.New(vaulticT("L'aperçu est trop ancien : recommencez l'aperçu avant de supprimer."))
 	}
-	_, remove, _, err := vaulticEvaluateRetention(current, host, sources, p.Policy)
+	_, remove, _, err := vaulticEvaluateRetention(current, p.ProfileID, host, sources, p.Policy)
 	if err != nil {
 		return nil, err
 	}

@@ -3,6 +3,7 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Le profil doit avoir un identifiant local enregistré.": "The profile must have a saved local identifier.",
 	"Impossible de créer un identifiant local : %w": "Cannot create a local identifier: %w",
 	"Version des préférences non prise en charge : le fichier ne sera pas modifié.": "Unsupported settings version: the file will not be modified.",
 	"Identifiants locaux invalides ou dupliqués : les préférences ne seront pas modifiées.": "Invalid or duplicate local identifiers: settings will not be modified.",
@@ -683,7 +684,7 @@ var vaulticEnglish = map[string]string{
 	"Retirer de la sélection":                         "Remove from the selection",
 	"Retirer « ":                                      "Remove “",
 	"Revenez au dépôt d'origine avant de restaurer cet élément.": "Go back to the original repository before restoring this item.",
-	"Rien n'est supprimé automatiquement, ni après une sauvegarde ni par la planification. La suppression n'a lieu qu'après un aperçu et votre confirmation, et ne concerne que les instantanés de ce profil.": "Nothing is deleted automatically, neither after a backup nor by the schedule. Deletion only happens after a preview and your confirmation, and only concerns this profile's snapshots.",
+	"Rien n'est supprimé automatiquement, ni après une sauvegarde ni par la planification. Seuls les instantanés portant l'identifiant de ce profil peuvent être proposés à la suppression. Les anciennes sauvegardes sans identifiant et les instantanés externes restent intacts.": "Nothing is deleted automatically after a backup or by the scheduler. Only snapshots carrying this profile's identifier can be proposed for deletion. Older untagged backups and external snapshots remain untouched.",
 	"Rien à supprimer avec cette politique.\n\n": "Nothing to delete with this policy.\n\n",
 	"Région":                                          "Region",
 	"Région S3 (facultatif)":                          "S3 region (optional)",

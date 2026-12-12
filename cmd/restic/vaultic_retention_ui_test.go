@@ -70,7 +70,7 @@ func newRetentionFixture(t *testing.T, dir string) *retentionFixture {
 	test.NewTempApp(t)
 	w := test.NewWindow(nil)
 	t.Cleanup(w.Close)
-	f := &retentionFixture{profile: vaulticBackupProfile{Name: "Documents", Sources: []string{dir}}}
+	f := &retentionFixture{profile: vaulticBackupProfile{ID: retentionTestProfileID, Name: "Documents", Sources: []string{dir}}}
 	repo, _ := initLocalTestRepository(t, e2ePassword)
 	f.repo, f.opts = repo, e2eOptions(repo, e2ePassword)
 	f.history = newVaulticHistoryStore(filepath.Join(t.TempDir(), "history.json"))
@@ -113,7 +113,7 @@ func TestVaulticRetentionUIPreviewApplyAndRecordOnARealRepository(t *testing.T) 
 		if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte(fmt.Sprintf("v%d", i)), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := e2eBackup(t, f.repo, e2ePassword, []string{dir}); err != nil {
+		if _, _, err := e2eBackup(t, f.repo, e2ePassword, []string{dir}, f.profile.ID); err != nil {
 			t.Fatal(err)
 		}
 	}
