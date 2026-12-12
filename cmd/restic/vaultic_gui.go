@@ -502,7 +502,7 @@ func vaulticMain(startHidden bool) {
 	}
 	// Every page has one purpose. Operations still invoke the original Go
 	// restic engine; this shell only changes presentation and navigation.
-	viewSnapshots := widget.NewButtonWithIcon(vaulticT("Voir les instantanés"), theme.HistoryIcon(), nil)
+	viewSnapshots := widget.NewButtonWithIcon(vaulticT("Restaurer mes fichiers"), theme.HistoryIcon(), nil)
 	viewStorage := widget.NewButtonWithIcon(vaulticT("Espace de stockage"), theme.StorageIcon(), nil)
 	overviewPage := vaulticOverviewPage(vaulticOverviewParts{
 		SourceCount: profiles.CountValue, SnapshotCount: snapshots.CountValue, Repository: repos.Value,
@@ -582,12 +582,14 @@ func vaulticMain(startHidden bool) {
 		Log:           appendLog,
 		UpdateActions: func() { updateActions() },
 	})
+	var backupTabs *container.AppTabs
 	backupPage, backupScrolls := vaulticBackupPage(vaulticBackupParts{
 		Profile: profiles.Select, NewProfile: profiles.New, RenameProfile: profiles.Rename,
 		DuplicateProfile: profiles.Duplicate, DeleteProfile: profiles.Delete,
 		Exclusions: profiles.Exclusions, PreviewExclusions: profiles.Preview, ExclusionSummary: profiles.ExclusionSummary,
 		Sources: profiles.Section, BackupNow: backup.BackupButton, LastReport: backup.ReportButton,
 		Retention: retention.Content,
+		TabsReady: func(tabs *container.AppTabs) { backupTabs = tabs },
 	}, automationUI.Content)
 	snapshotPage := vaulticSnapshotPage(vaulticSnapshotParts{
 		Refresh: snapshots.Refresh, Details: snapshots.DetailsScroll,
@@ -640,10 +642,16 @@ func vaulticMain(startHidden bool) {
 			return
 		}
 		switch overviewAction() {
-		case vaulticOverviewSetup, vaulticOverviewPassword:
+		case vaulticOverviewSetup:
 			navigate(vaulticPageRepositories)
+		case vaulticOverviewPassword:
+			navigate(vaulticPageRepositories)
+			w.Canvas().Focus(repos.Password)
 		case vaulticOverviewSources:
 			navigate(vaulticPageBackup)
+			if backupTabs != nil {
+				backupTabs.SelectIndex(0)
+			}
 		case vaulticOverviewRun:
 			backup.Launch(vaulticTriggerManual, profiles.Current().Name, time.Time{}, false)
 		}

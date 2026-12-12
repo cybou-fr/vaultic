@@ -123,6 +123,7 @@ type vaulticBackupParts struct {
 	Sources                         fyne.CanvasObject // already framed source section
 	BackupNow, LastReport           fyne.CanvasObject
 	Retention                       fyne.CanvasObject
+	TabsReady                       func(*container.AppTabs)
 }
 
 // vaulticBackupPage returns the page and the scroll container of the
@@ -147,6 +148,9 @@ func vaulticBackupPage(p vaulticBackupParts, automationContent fyne.CanvasObject
 		container.NewTabItemWithIcon(vaulticT("Automatisation"), theme.HistoryIcon(), automationScroll),
 		container.NewTabItemWithIcon(vaulticT("Conservation"), theme.DeleteIcon(), retentionScroll),
 	)
+	if p.TabsReady != nil {
+		p.TabsReady(tabs)
+	}
 	page = container.NewBorder(
 		container.NewPadded(container.NewVBox(
 			vaulticHeading(vaulticT("Sauvegarde"), 26),
@@ -170,13 +174,15 @@ type vaulticSnapshotParts struct {
 func vaulticSnapshotPage(p vaulticSnapshotParts) fyne.CanvasObject {
 	return container.NewBorder(
 		container.NewPadded(container.NewVBox(
-			vaulticPageHeading(vaulticT("Chronologie des instantanés"), vaulticT("Parcourez les versions par date, comparez les changements et restaurez vos fichiers.")),
+			vaulticPageHeading(vaulticT("Restauration"), vaulticT("Parcourez les versions par date, comparez les changements et restaurez vos fichiers.")),
+			vaulticCaption(vaulticT("Chronologie des instantanés")),
 			p.Refresh,
 		)),
 		container.NewPadded(vaulticSurface(container.NewVBox(
 			p.Details,
+			p.Explorer,
+			p.Restore,
 			container.NewGridWithColumns(2, p.DetailsButton, p.Compare),
-			container.NewGridWithColumns(2, p.Explorer, p.Restore),
 		))),
 		nil, nil,
 		container.NewPadded(vaulticSurface(container.NewStack(p.List, p.Empty))),

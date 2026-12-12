@@ -82,3 +82,14 @@ func TestVaulticSnapshotHelpers(t *testing.T) {
 		t.Fatalf("details without metrics must not add a metrics block: %q", text)
 	}
 }
+
+func TestVaulticRestoreConfirmationStaysBoundToRepository(t *testing.T) {
+	a := "s3:https://storage.example.invalid/a"
+	b := "s3:https://storage.example.invalid/b"
+	if !vaulticRestoreContextMatches(a, a) {
+		t.Fatal("same repository must be accepted")
+	}
+	if vaulticRestoreContextMatches(a, b) || vaulticRestoreContextMatches(a, "") || vaulticRestoreContextMatches("", "") {
+		t.Fatal("changed or missing repository must be rejected")
+	}
+}

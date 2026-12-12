@@ -3,6 +3,8 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Saisir le mot de passe": "Enter the password",
+	"Le dépôt a changé. Actualisez les instantanés avant de restaurer.": "The repository has changed. Refresh the snapshots before restoring.",
 	"Changer explicitement le dépôt de destination": "Explicitly change the destination repository",
 	"Nouvelle destination proposée : ": "Proposed new destination: ",
 	"Le dépôt actif a changé : vérifiez la destination proposée.": "The active repository has changed: review the proposed destination.",
@@ -767,7 +769,7 @@ var vaulticEnglish = map[string]string{
 	"Vide : configuration système (Azure CLI, identité managée…).": "Empty: system configuration (Azure CLI, managed identity…).",
 	"Vide : variables OS_* du système.":                            "Empty: the system's OS_* variables.",
 	"Vider la sélection":                                           "Clear the selection",
-	"Voir les instantanés":                                         "View the snapshots",
+	"Restaurer mes fichiers": "Restore my files",
 	"Vue d'ensemble":                                               "Overview",
 	"Vue d’ensemble":                                               "Overview",
 	"Vérification":                                                 "Check",

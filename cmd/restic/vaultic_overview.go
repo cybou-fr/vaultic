@@ -32,7 +32,7 @@ func (action vaulticOverviewAction) presentation() (label, hint string) {
 	case vaulticOverviewSources:
 		return vaulticT("Préparer une sauvegarde"), vaulticT("Ajoutez les fichiers et dossiers que vous souhaitez protéger.")
 	case vaulticOverviewPassword:
-		return vaulticT("Configurer le dépôt"), vaulticT("Saisissez le mot de passe du dépôt restic.")
+		return vaulticT("Saisir le mot de passe"), vaulticT("Saisissez le mot de passe du dépôt restic.")
 	default:
 		return vaulticT("Sauvegarder maintenant"), vaulticT("Lancez une sauvegarde du profil sélectionné vers le dépôt actif.")
 	}

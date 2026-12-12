@@ -104,7 +104,7 @@ func newVaulticSnapshotsController(hooks vaulticSnapshotsHooks) *vaulticSnapshot
 	c.DetailsButton = widget.NewButtonWithIcon(vaulticT("Taille et fichiers…"), theme.InfoIcon(), c.measure)
 	c.Compare = widget.NewButtonWithIcon(vaulticT("Comparer…"), theme.SearchIcon(), c.compare)
 	c.Restore = widget.NewButton(vaulticT("Restaurer le tout…"), c.restore)
-	c.Restore.Importance = widget.HighImportance
+	c.Explorer.Importance = widget.HighImportance
 	return c
 }
 
@@ -327,6 +327,11 @@ func (c *vaulticSnapshotsController) compare() {
 	}, w).Show()
 }
 
+// Bind a restore confirmation to the repository selected when it was opened.
+func vaulticRestoreContextMatches(expected, actual string) bool {
+	return expected != "" && actual != "" && vaulticResolvedRepository(expected) == vaulticResolvedRepository(actual)
+}
+
 func (c *vaulticSnapshotsController) restore() {
 	w := c.hooks.Window
 	sn, ok := c.Selected()
@@ -335,6 +340,7 @@ func (c *vaulticSnapshotsController) restore() {
 		return
 	}
 	id := sn.ID
+	repository := c.hooks.ActiveRepository()
 	if !vaulticSnapshotID.MatchString(id) {
 		dialog.ShowError(errors.New(vaulticT("Identifiant d'instantané non valide")), w)
 		return
@@ -347,19 +353,30 @@ func (c *vaulticSnapshotsController) restore() {
 		if uri == nil {
 			return
 		}
+		if !vaulticRestoreContextMatches(repository, c.hooks.ActiveRepository()) {
+			dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Le dépôt a changé. Actualisez les instantanés avant de restaurer."), w)
+			return
+		}
 		dest, err := vaulticRestoreTarget(uri.Path())
 		if err != nil {
 			dialog.ShowError(err, w)
 			return
 		}
 		dialog.ShowConfirm(vaulticT("Confirmer la restauration"),
-			vaulticT("Restaurer l'instantané ")+id[:min(len(id), 12)]+vaulticT(" dans :\n")+dest+vaulticT("\n\nLe dossier doit être vide. Aucun fichier existant ne sera écrasé."),
+			vaulticT("Restaurer l'instantané ")+id[:min(len(id), 12)]+"\n"+vaulticT("Dépôt actif")+" : "+vaulticSafeLocation(repository)+vaulticT(" dans :\n")+dest+vaulticT("\n\nLe dossier doit être vide. Aucun fichier existant ne sera écrasé."),
 			func(ok bool) {
 				if !ok {
 					return
 				}
 				// Recheck immediately before starting the restoration.
+				if !vaulticRestoreContextMatches(repository, c.hooks.ActiveRepository()) {
+					dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Le dépôt a changé. Actualisez les instantanés avant de restaurer."), w)
+					return
+				}
 				c.hooks.Run(vaulticT("Restauration"), func(ctx context.Context, g global.Options) error {
+					if !vaulticRestoreContextMatches(repository, g.Repo) {
+						return errors.New(vaulticT("Le dépôt a changé. Actualisez les instantanés avant de restaurer."))
+					}
 					return vaulticRestoreSnapshot(ctx, g, id, nil, dest)
 				})
 			}, w)
