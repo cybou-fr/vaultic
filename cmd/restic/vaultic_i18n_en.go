@@ -3,6 +3,12 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Sélectionnez un seul fichier ordinaire pour le test de restauration.": "Select one regular file for the restore test.",
+	"Le fichier de test doit être ordinaire et ne pas dépasser 64 Mio.": "The sample file must be regular and at most 64 MiB.",
+	"Le fichier de test est absent de cet instantané.": "The sample file is missing from this snapshot.",
+	"Le test n'a pas vérifié exactement un fichier.": "The test did not verify exactly one file.",
+	"Le dossier temporaire a changé ; nettoyage automatique refusé.": "The temporary folder changed; automatic cleanup refused.",
+	"Nettoyage du dossier temporaire impossible : %w": "Cannot clean up the temporary folder: %w",
 	"En attente de confirmation du dépôt": "Waiting for repository confirmation",
 	"Identité du dépôt à confirmer avec son mot de passe.": "Repository identity must be confirmed with its password.",
 	"Vérifiez le dépôt puis confirmez explicitement la destination de la planification.": "Verify the repository, then explicitly confirm the scheduled destination.",

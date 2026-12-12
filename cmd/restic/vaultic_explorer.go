@@ -209,6 +209,15 @@ func vaulticRestoreSelected(ctx context.Context, opts global.Options, id string,
 }
 
 func vaulticRestoreSnapshot(ctx context.Context, opts global.Options, id string, nodes []vaulticSnapshotNode, destination string) error {
+	return vaulticRestoreSnapshotChecked(ctx, opts, id, nodes, destination, nil)
+}
+
+// sampleBytes enables strict one-file content verification. The ordinary
+// restore path retains its existing behavior.
+func vaulticRestoreSnapshotChecked(ctx context.Context, opts global.Options, id string, nodes []vaulticSnapshotNode, destination string, sampleBytes *uint64) error {
+	if sampleBytes != nil && (!vaulticFullSnapshotID.MatchString(id) || len(nodes) != 1 || nodes[0].Type != "file") {
+		return errors.New(vaulticT("Sélectionnez un seul fichier ordinaire pour le test de restauration."))
+	}
 	if !vaulticSnapshotID.MatchString(id) {
 		return errors.New(vaulticT("Identifiant d'instantané invalide"))
 	}
@@ -245,6 +254,37 @@ func vaulticRestoreSnapshot(ctx context.Context, opts global.Options, id string,
 	if err := vaulticCheckRestoreTree(ctx, repo, snapshot.Tree, selectNode); err != nil {
 		return err
 	}
+	if sampleBytes != nil {
+		// Read authoritative metadata while holding the same repository lock
+		// as the restoration. Never trust a size supplied by the UI.
+		found := false
+		err := walker.Walk(ctx, repo, *snapshot.Tree, walker.WalkVisitor{
+			ProcessNode: func(_ restic.ID, location string, node *data.Node, err error) error {
+				if err != nil || node == nil {
+					return err
+				}
+				include, descend := selectNode(location, node.Type == data.NodeTypeDir)
+				if !include && !descend && node.Type == data.NodeTypeDir {
+					return walker.ErrSkipNode
+				}
+				if location != nodes[0].Path {
+					return nil
+				}
+				if found || node.Type != data.NodeTypeFile || node.Size > vaulticSampleMaxBytes {
+					return errors.New(vaulticT("Le fichier de test doit être ordinaire et ne pas dépasser 64 Mio."))
+				}
+				found = true
+				*sampleBytes = node.Size
+				return nil
+			},
+		})
+		if err != nil {
+			return err
+		}
+		if !found {
+			return errors.New(vaulticT("Le fichier de test est absent de cet instantané."))
+		}
+	}
 	if _, err := vaulticRestoreTarget(target); err != nil {
 		return err
 	}
@@ -267,9 +307,22 @@ func vaulticRestoreSnapshot(ctx context.Context, opts global.Options, id string,
 		printer.E(vaulticT("Erreur de restauration de %q : %v"), location, e)
 		return e
 	}
-	_, err = r.RestoreTo(ctx, target)
+	count, err := r.RestoreTo(ctx, target)
 	progress.Finish()
-	return err
+	if err != nil || sampleBytes == nil {
+		return err
+	}
+	// restic checks every restored data blob against the snapshot's content.
+	// An empty result or a metadata-only verification is not a success.
+	bar := ui.NewProgressPrinter(opts.JSON, opts.Verbosity, opts.Term).NewCounterTerminalOnly("files verified")
+	verified, err := r.VerifyFiles(ctx, target, count, bar)
+	if err != nil {
+		return err
+	}
+	if count != 1 || verified != 1 {
+		return errors.New(vaulticT("Le test n'a pas vérifié exactement un fichier."))
+	}
+	return ctx.Err()
 }
 
 func vaulticRestorableNode(node vaulticSnapshotNode) bool {
