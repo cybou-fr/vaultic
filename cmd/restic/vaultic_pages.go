@@ -89,6 +89,7 @@ type vaulticRepositoriesParts struct {
 	Remember                    fyne.CanvasObject
 	Verify, EditAuth, ClearAuth fyne.CanvasObject
 	Setup                       fyne.CanvasObject
+	ActiveSectionReady          func(func(bool))
 }
 
 func vaulticRepositoriesPage(p vaulticRepositoriesParts) *container.Scroll {
@@ -107,12 +108,17 @@ func vaulticRepositoriesPage(p vaulticRepositoriesParts) *container.Scroll {
 		p.EditAuth,
 		p.ClearAuth,
 	))
-	return container.NewScroll(container.NewPadded(container.NewVBox(
-		vaulticHeading(vaulticT("Dépôts"), 26),
-		savedRepositories,
-		activeConfiguration,
-		p.Setup,
-	)))
+	content := container.NewVBox(vaulticHeading(vaulticT("Dépôts"), 26), savedRepositories, activeConfiguration, p.Setup)
+	if p.ActiveSectionReady != nil {
+		p.ActiveSectionReady(func(active bool) {
+			if active {
+				activeConfiguration.Show()
+			} else {
+				activeConfiguration.Hide()
+			}
+		})
+	}
+	return container.NewVScroll(container.NewPadded(content))
 }
 
 type vaulticBackupParts struct {
@@ -122,6 +128,7 @@ type vaulticBackupParts struct {
 	Exclusions, PreviewExclusions   fyne.CanvasObject
 	ExclusionSummary                fyne.CanvasObject
 	Sources                         fyne.CanvasObject // already framed source section
+	ManualDestination               fyne.CanvasObject
 	BackupNow, LastReport           fyne.CanvasObject
 	Retention                       fyne.CanvasObject
 	TabsReady                       func(*container.AppTabs)
@@ -132,20 +139,24 @@ type vaulticBackupParts struct {
 func vaulticBackupPage(p vaulticBackupParts, automationContent fyne.CanvasObject) (page fyne.CanvasObject, scrolls []*container.Scroll) {
 	automationScroll := container.NewScroll(container.NewPadded(automationContent))
 	retentionScroll := container.NewScroll(container.NewPadded(p.Retention))
+	launchActions := container.NewVBox()
+	if p.ManualDestination != nil {
+		launchActions.Add(p.ManualDestination)
+	}
+	launchActions.Add(vaulticWrappedLabel(vaulticT("Le dépôt doit se trouver en dehors des dossiers sauvegardés.")))
+	launchActions.Add(p.BackupNow)
+	launchActions.Add(p.LastReport)
+	profileOptions := widget.NewAccordion(widget.NewAccordionItem(vaulticT("Options avancées"), container.NewVBox(
+		container.NewGridWithColumns(2, p.DuplicateProfile, p.DeleteProfile),
+		container.NewGridWithColumns(2, p.Exclusions, p.PreviewExclusions),
+	)))
+	launchScroll := container.NewVScroll(container.NewBorder(
+		container.NewPadded(container.NewVBox(p.ExclusionSummary, profileOptions)),
+		container.NewPadded(vaulticSurface(launchActions)),
+		nil, nil, container.NewPadded(vaulticSurface(p.Sources)),
+	))
 	tabs := container.NewAppTabs(
-		container.NewTabItemWithIcon(vaulticT("Lancement"), theme.MediaPlayIcon(), container.NewVScroll(container.NewBorder(
-			container.NewPadded(container.NewVBox(
-				container.NewHBox(p.DuplicateProfile, p.DeleteProfile),
-				container.NewHBox(p.Exclusions, p.PreviewExclusions),
-				p.ExclusionSummary,
-			)),
-			container.NewPadded(vaulticSurface(container.NewVBox(
-				vaulticWrappedLabel(vaulticT("Le dépôt doit se trouver en dehors des dossiers sauvegardés.")),
-				container.NewGridWithColumns(2, p.BackupNow, p.LastReport),
-			))),
-			nil, nil,
-			container.NewPadded(vaulticSurface(p.Sources)),
-		))),
+		container.NewTabItemWithIcon(vaulticT("Lancement"), theme.MediaPlayIcon(), launchScroll),
 		container.NewTabItemWithIcon(vaulticT("Automatisation"), theme.HistoryIcon(), automationScroll),
 		container.NewTabItemWithIcon(vaulticT("Conservation"), theme.DeleteIcon(), retentionScroll),
 	)
@@ -161,7 +172,7 @@ func vaulticBackupPage(p vaulticBackupParts, automationContent fyne.CanvasObject
 		nil, nil, nil,
 		tabs,
 	)
-	return page, []*container.Scroll{automationScroll, retentionScroll}
+	return page, []*container.Scroll{launchScroll, automationScroll, retentionScroll}
 }
 
 type vaulticSnapshotParts struct {

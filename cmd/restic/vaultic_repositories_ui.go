@@ -164,7 +164,7 @@ func (c *vaulticRepositoriesController) Buttons() []*widget.Button {
 
 func (c *vaulticRepositoriesController) updateLabel() {
 	if value := strings.TrimSpace(c.active); value != "" {
-		c.Value.SetText(value)
+		c.Value.SetText(vaulticSafeLocation(value))
 	} else {
 		c.Value.SetText(vaulticT("Aucun dépôt configuré"))
 	}

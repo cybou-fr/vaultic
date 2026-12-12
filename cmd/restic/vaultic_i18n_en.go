@@ -3,6 +3,8 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Destination de la sauvegarde manuelle": "Manual backup destination",
+	"Conservez le mot de passe de chiffrement en lieu sûr. Sans une clé utilisable, Vaultic ne peut pas récupérer vos données.": "Keep the encryption password somewhere safe. Without a usable key, Vaultic cannot recover your data.",
 	"Tous les résultats": "All outcomes",
 	"Rechercher un profil, un dépôt ou un résultat": "Search for a profile, repository or result",
 	"Sélectionnez une opération pour consulter son résultat.": "Select an operation to see its result.",

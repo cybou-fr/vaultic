@@ -298,6 +298,7 @@ func vaulticNewStorageSetupUI(h vaulticStorageSetupHooks) *vaulticStorageSetupUI
 		vaulticCaption(vaulticT("2 · Renseignez l'emplacement")),
 		u.fieldBox,
 		vaulticCaption(vaulticT("3 · Nommez le dépôt et protégez-le")),
+		vaulticWrappedLabel(vaulticT("Conservez le mot de passe de chiffrement en lieu sûr. Sans une clé utilisable, Vaultic ne peut pas récupérer vos données.")),
 		identity,
 		u.preview, u.problem,
 		widget.NewSeparator(),

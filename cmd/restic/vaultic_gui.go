@@ -416,6 +416,9 @@ func vaulticMain(startHidden bool) {
 	setupButton := widget.NewButtonWithIcon(vaulticT("Configurer le dépôt"), theme.SettingsIcon(), nil)
 	overviewHint := vaulticWrappedLabel("")
 	restoreRepository := vaulticWrappedLabel("")
+	manualRepository := vaulticWrappedLabel("")
+	overviewRepository := vaulticWrappedLabel("")
+	var updateRepositoryPage func(bool)
 	protectionRows := container.NewVBox()
 	protectionWarning := vaulticWrappedLabel("")
 	protectionWarning.Importance = widget.WarningImportance
@@ -494,6 +497,19 @@ func vaulticMain(startHidden bool) {
 			target = vaulticSafeLocation(repos.Active())
 		}
 		restoreRepository.SetText(vaulticT("Dépôt actif") + " : " + target)
+		manualRepository.SetText(vaulticT("Destination de la sauvegarde manuelle") + " : " + target)
+		overviewRepository.SetText(target)
+		if updateRepositoryPage != nil {
+			updateRepositoryPage(repos.Active() != "")
+		}
+		switch {
+		case repos.Active() == "":
+			snapshots.Refresh.SetText(vaulticT("Configurer le dépôt"))
+		case repos.Password.Text == "":
+			snapshots.Refresh.SetText(vaulticT("Saisir le mot de passe"))
+		default:
+			snapshots.Refresh.SetText(vaulticT("Actualiser les instantanés"))
+		}
 		refreshProtection()
 		vaulticSetButtonEnabled(startBackup, !busy.Load())
 		if action == vaulticOverviewSetup || action == vaulticOverviewPassword {
@@ -534,7 +550,7 @@ func vaulticMain(startHidden bool) {
 	viewSnapshots := widget.NewButtonWithIcon(vaulticT("Restaurer mes fichiers"), theme.HistoryIcon(), nil)
 	viewStorage := widget.NewButtonWithIcon(vaulticT("Espace de stockage"), theme.StorageIcon(), nil)
 	overviewPage := vaulticOverviewPage(vaulticOverviewParts{
-		SourceCount: profiles.CountValue, SnapshotCount: snapshots.CountValue, Repository: repos.Value,
+		SourceCount: profiles.CountValue, SnapshotCount: snapshots.CountValue, Repository: overviewRepository,
 		RecentRun: recentRunValue, RecentSnapshot: snapshots.RecentValue,
 		StartBackup: startBackup, Setup: setupButton, ViewSnapshots: viewSnapshots, ViewStorage: viewStorage,
 		NextStep: overviewHint, Protection: protectionRows, ProtectionWarning: protectionWarning,
@@ -544,6 +560,7 @@ func vaulticMain(startHidden bool) {
 		Remember: repos.Remember,
 		Verify:   repos.Verify, EditAuth: repos.EditAuth, ClearAuth: repos.ClearAuth,
 		Setup: repos.Setup.Content,
+		ActiveSectionReady: func(update func(bool)) { updateRepositoryPage = update },
 	})
 	automationUI = newVaulticAutomationUI(vaulticAutomationHooks{
 		Profile: func() vaulticBackupProfile { return profiles.Current() },
@@ -617,6 +634,7 @@ func vaulticMain(startHidden bool) {
 		DuplicateProfile: profiles.Duplicate, DeleteProfile: profiles.Delete,
 		Exclusions: profiles.Exclusions, PreviewExclusions: profiles.Preview, ExclusionSummary: profiles.ExclusionSummary,
 		Sources: profiles.Section, BackupNow: backup.BackupButton, LastReport: backup.ReportButton,
+		ManualDestination: manualRepository,
 		Retention: retention.Content,
 		TabsReady: func(tabs *container.AppTabs) { backupTabs = tabs },
 	}, automationUI.Content)
@@ -696,6 +714,22 @@ func vaulticMain(startHidden bool) {
 		case vaulticOverviewRun:
 			backup.Launch(vaulticTriggerManual, profiles.Current().Name, time.Time{}, false)
 		}
+	}
+	// The restore page explains missing configuration instead of letting the
+	// user encounter a generic missing-information dialog.
+	reloadSnapshots := snapshots.Refresh.OnTapped
+	snapshots.Refresh.OnTapped = func() {
+		if busy.Load() {
+			return
+		}
+		if repos.Active() == "" || repos.Password.Text == "" {
+			navigate(vaulticPageRepositories)
+			if repos.Active() != "" {
+				w.Canvas().Focus(repos.Password)
+			}
+			return
+		}
+		reloadSnapshots()
 	}
 	viewSnapshots.OnTapped = func() { navigate(vaulticPageSnapshots) }
 	viewStorage.OnTapped = func() { navigate(vaulticPageStorage) }
