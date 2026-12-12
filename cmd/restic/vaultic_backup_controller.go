@@ -226,7 +226,7 @@ func (c *vaulticBackupController) Launch(trigger, profileName string, slot time.
 		}
 		repo = profile.Schedule.Repository
 	}
-	return c.launchJob(vaulticJob{Profile: profileName, ProfileID: profile.ID, DepotID: vaulticConfiguredDepotID(c.hooks.Settings.Depots, repo), Repository: repo, Trigger: trigger, Slot: slot, CatchUp: catchUp,
+	return c.launchJob(vaulticJob{Profile: profileName, ProfileID: profile.ID, DepotID: vaulticConfiguredDepotID(c.hooks.Settings.Depots, repo), ResticID: vaulticConfiguredResticID(c.hooks.Settings.Depots, repo), Repository: repo, Trigger: trigger, Slot: slot, CatchUp: catchUp,
 		Sources: append([]string(nil), profile.Sources...), Excludes: append([]string(nil), profile.Excludes...)})
 }
 
@@ -258,7 +258,7 @@ func (c *vaulticBackupController) launchJob(job vaulticJob) bool {
 	h.Panel.Progress.SetValue(0)
 	h.Panel.Status.SetText(title + "…")
 	h.Log(vaulticT("Début : ") + title + vaulticT(" — profil « ") + job.Profile + " »")
-	expected := vaulticConfiguredResticID(h.Settings.Depots, repo)
+	expected := job.ResticID
 	gopts := global.Options{
 		Repo: vaulticResolvedRepository(repo), Password: password, Backends: vaulticBackendsForSession(cloudAuth),
 		JSON: true, Verbosity: 1,

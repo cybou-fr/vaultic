@@ -265,7 +265,7 @@ func vaulticMain(startHidden bool) {
 			return
 		}
 		profile := profiles.Current()
-		if record, ok := historyStore.LastSuccessForIdentity(profile.ID, vaulticConfiguredDepotID(saved.Depots, repos.Active())); ok {
+		if record, ok := historyStore.LastSuccessForIdentity(profile.ID, vaulticConfiguredDepotID(saved.Depots, repos.Active()), vaulticConfiguredResticID(saved.Depots, repos.Active())); ok {
 			recentRunValue.SetText(profile.Name + " · " + vaulticFormatMoment(record.Ended, time.Local))
 		} else {
 			recentRunValue.SetText(profile.Name + " · " + vaulticT("Aucune sauvegarde réussie enregistrée."))
@@ -461,9 +461,10 @@ func vaulticMain(startHidden bool) {
 			h.Profile = func() vaulticBackupProfile { return profile }
 			sum := vaulticSummarize(h)
 			depotID := vaulticConfiguredDepotID(saved.Depots, sum.Repository)
-			records := historyStore.RecentForIdentity(profile.ID, depotID, vaulticHistoryLimit)
+			nativeID := vaulticConfiguredResticID(saved.Depots, sum.Repository)
+			records := historyStore.RecentForIdentity(profile.ID, depotID, vaulticHistoryLimit, nativeID)
 			attempt := vaulticOverviewLastAttempt(records, h.Location())
-			last, hasLast := historyStore.LastSuccessForIdentity(profile.ID, depotID)
+			last, hasLast := historyStore.LastSuccessForIdentity(profile.ID, depotID, nativeID)
 			stale := false
 			if profile.Schedule != nil {
 				stale = vaulticCheckStale(*profile.Schedule, last.Ended, h.Now()).Stale

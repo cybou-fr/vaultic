@@ -31,10 +31,11 @@ func vaulticRepositoryRow(depot vaulticDepot, active bool, h vaulticRepositoryHo
 	}
 	location := widget.NewLabel(vaulticSafeLocation(depot.Location))
 	location.Truncation = fyne.TextTruncateEllipsis
-	verified := vaulticCaption(vaulticT("Dernière vérification : ") + vaulticVerificationSummary(depot))
+	verification := vaulticT("Dernière vérification : ") + vaulticVerificationSummary(depot)
 	if !vaulticValidResticID(depot.ResticID) {
-		verified.SetText(vaulticT("Identité du dépôt à confirmer avec son mot de passe."))
+		verification = vaulticT("Identité du dépôt à confirmer avec son mot de passe.")
 	}
+	verified := vaulticCaption(verification)
 
 	connect := widget.NewButtonWithIcon(vaulticT("Se connecter"), theme.LoginIcon(), func() { h.Connect(depot) })
 	if !active {

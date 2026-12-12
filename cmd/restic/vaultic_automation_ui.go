@@ -384,6 +384,13 @@ func (h vaulticAutomationHooks) depotID(repo string) string {
 	return h.DepotID(repo)
 }
 
+func (h vaulticAutomationHooks) evidenceIDs(repo string) []string {
+	if h.ResticID == nil {
+		return nil
+	}
+	return []string{h.ResticID(repo)}
+}
+
 func (h vaulticAutomationHooks) destinationIdentity(repo string) string {
 	if h.ResticID == nil {
 		return h.depotID(repo)
@@ -444,7 +451,7 @@ func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 			out.Schedule += vaulticT(" — en pause")
 		}
 	}
-	if last, ok := h.History.LastSuccessForIdentity(profile.ID, h.depotID(repo)); ok && !bindingBlocked {
+	if last, ok := h.History.LastSuccessForIdentity(profile.ID, h.depotID(repo), h.evidenceIDs(repo)...); ok && !bindingBlocked {
 		out.LastSuccess = vaulticFormatMoment(last.Ended, loc) + vaulticT(" · instantané ") + shortID(last.SnapshotID)
 	} else {
 		out.LastSuccess = vaulticT("Aucune sauvegarde réussie enregistrée.")
@@ -466,7 +473,7 @@ func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 	}
 	if profile.Schedule != nil && profile.Schedule.Active() && !bindingBlocked {
 		var last time.Time
-		if rec, ok := h.History.LastSuccessForIdentity(profile.ID, h.depotID(repo)); ok {
+		if rec, ok := h.History.LastSuccessForIdentity(profile.ID, h.depotID(repo), h.evidenceIDs(repo)...); ok {
 			last = rec.Ended
 		}
 		if st := vaulticCheckStale(*profile.Schedule, last, now); st.Stale {
@@ -557,7 +564,7 @@ func (u *vaulticAutomationUI) Refresh() {
 		u.pauseButton.SetText(vaulticT("Mettre en pause"))
 		u.pauseButton.SetIcon(theme.MediaPauseIcon())
 	}
-	records := u.hooks.History.RecentForIdentity(u.hooks.Profile().ID, u.hooks.depotID(sum.Repository), 8)
+	records := u.hooks.History.RecentForIdentity(u.hooks.Profile().ID, u.hooks.depotID(sum.Repository), 8, u.hooks.evidenceIDs(sum.Repository)...)
 	rows := make([]fyne.CanvasObject, 0, len(records))
 	loc := u.hooks.Location()
 	for _, r := range records {

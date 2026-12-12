@@ -23,6 +23,7 @@ type vaulticJob struct {
 	Profile    string
 	ProfileID  string
 	DepotID    string
+	ResticID   string
 	Repository string
 	Trigger    string
 	Slot       time.Time // scheduled runs: the slot being served
@@ -218,7 +219,7 @@ func (c *vaulticCoordinator) RunAcquired(job vaulticJob, exec vaulticExec) (reco
 	}()
 	c.changed()
 
-	pending := vaulticRunRecord{ID: c.newID(started), Profile: job.Profile, ProfileID: job.ProfileID, DepotID: job.DepotID,
+	pending := vaulticRunRecord{ID: c.newID(started), Profile: job.Profile, ProfileID: job.ProfileID, DepotID: job.DepotID, ResticID: job.ResticID,
 		Repository: vaulticSafeLocation(job.Repository), Trigger: job.Trigger,
 		Status: vaulticStatusRunning, Started: started, CatchUp: job.CatchUp}
 	if job.Trigger == vaulticTriggerScheduled {
@@ -303,7 +304,7 @@ func (c *vaulticCoordinator) buildRecord(job vaulticJob, report *vaulticBackupRe
 	status := report.status
 	report.mu.Unlock()
 	record := vaulticRunRecord{
-		Profile: job.Profile, ProfileID: job.ProfileID, DepotID: job.DepotID, Repository: vaulticSafeLocation(job.Repository),
+		Profile: job.Profile, ProfileID: job.ProfileID, DepotID: job.DepotID, ResticID: job.ResticID, Repository: vaulticSafeLocation(job.Repository),
 		Trigger: job.Trigger, CatchUp: job.CatchUp, Started: started, Ended: ended,
 		DurationMs: ended.Sub(started).Milliseconds(),
 	}
@@ -344,7 +345,7 @@ func (c *vaulticCoordinator) failureSummary(job vaulticJob, err error) string {
 func (c *vaulticCoordinator) recordSkipped(job vaulticJob, reason string) (vaulticRunRecord, bool) {
 	now := c.env.Now()
 	record := vaulticRunRecord{
-		ID: c.newID(now), Profile: job.Profile, ProfileID: job.ProfileID, DepotID: job.DepotID, Repository: vaulticSafeLocation(job.Repository),
+		ID: c.newID(now), Profile: job.Profile, ProfileID: job.ProfileID, DepotID: job.DepotID, ResticID: job.ResticID, Repository: vaulticSafeLocation(job.Repository),
 		Trigger: job.Trigger, CatchUp: job.CatchUp, Started: now, Ended: now,
 		Status: vaulticStatusSkipped, Summary: reason,
 	}
@@ -452,7 +453,7 @@ func (c *vaulticCoordinator) warnIfStale(profile vaulticBackupProfile, now time.
 	var rec vaulticRunRecord
 	var ok bool
 	if c.env.DepotID != nil {
-		rec, ok = c.history.LastSuccessForIdentity(profile.ID, c.env.DepotID(profile.Schedule.Repository))
+		rec, ok = c.history.LastSuccessForIdentity(profile.ID, c.env.DepotID(profile.Schedule.Repository), profile.Schedule.ResticID)
 	} else {
 		rec, ok = c.history.LastSuccessForRepository(profile.Name, profile.Schedule.Repository)
 	}
@@ -499,7 +500,7 @@ func (c *vaulticCoordinator) tickProfile(profile vaulticBackupProfile, now time.
 	}
 
 	targetRepo := profile.Schedule.Repository
-	job := vaulticJob{Profile: profile.Name, ProfileID: profile.ID, Repository: targetRepo, Trigger: vaulticTriggerScheduled, Slot: plan.Slot, CatchUp: plan.CatchUp,
+	job := vaulticJob{Profile: profile.Name, ProfileID: profile.ID, ResticID: profile.Schedule.ResticID, Repository: targetRepo, Trigger: vaulticTriggerScheduled, Slot: plan.Slot, CatchUp: plan.CatchUp,
 		Sources: append([]string(nil), profile.Sources...), Excludes: append([]string(nil), profile.Excludes...)}
 	if c.env.DepotID != nil {
 		job.DepotID = c.env.DepotID(targetRepo)
@@ -584,7 +585,7 @@ func (c *vaulticCoordinator) tickProfile(profile vaulticBackupProfile, now time.
 func (c *vaulticCoordinator) recordSkippedQuiet(job vaulticJob, reason string) vaulticRunRecord {
 	now := c.env.Now()
 	record := vaulticRunRecord{
-		ID: c.newID(now), Profile: job.Profile, ProfileID: job.ProfileID, DepotID: job.DepotID, Repository: vaulticSafeLocation(job.Repository),
+		ID: c.newID(now), Profile: job.Profile, ProfileID: job.ProfileID, DepotID: job.DepotID, ResticID: job.ResticID, Repository: vaulticSafeLocation(job.Repository),
 		Trigger: job.Trigger, CatchUp: job.CatchUp, Started: now, Ended: now,
 		Status: vaulticStatusSkipped, Summary: reason,
 	}

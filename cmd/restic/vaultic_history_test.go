@@ -393,3 +393,28 @@ func TestVaulticScheduledSlotDoesNotMatchReplacementIdentity(t *testing.T) {
 		t.Fatal("replacement depot inherited another depot's slot")
 	}
 }
+
+
+func TestVaulticNativeHistoryEvidenceExcludesPreBindingRecords(t *testing.T) {
+	profile, depot := strings.Repeat("a", 32), strings.Repeat("b", 32)
+	native := strings.Repeat("c", 64)
+	h := newVaulticHistoryStore(filepath.Join(t.TempDir(), "history.json"))
+	for _, r := range []vaulticRunRecord{
+		{ID: "legacy", ProfileID: profile, DepotID: depot, Status: vaulticStatusSuccess, SnapshotID: "aaaa1111"},
+		{ID: "verified", ProfileID: profile, DepotID: depot, ResticID: native, Status: vaulticStatusSuccess, SnapshotID: "bbbb2222"},
+		{ID: "replacement", ProfileID: profile, DepotID: depot, ResticID: strings.Repeat("d", 64), Status: vaulticStatusSuccess, SnapshotID: "cccc3333"},
+	} {
+		if err := h.Append(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, ok := h.LastSuccessForIdentity(profile, depot, native); !ok || got.ID != "verified" {
+		t.Fatalf("wrong native evidence: %+v", got)
+	}
+	if _, ok := h.LastSuccessForIdentity(profile, depot, ""); ok {
+		t.Fatal("unbound repository must not have positive evidence")
+	}
+	if len(h.Recent("", 10)) != 3 {
+		t.Fatal("historical activity was lost")
+	}
+}
