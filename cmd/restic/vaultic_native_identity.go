@@ -34,3 +34,17 @@ func vaulticBindResticID(expected, observed string) (string, error) {
 	}
 	return observed, nil
 }
+
+
+func vaulticConfiguredResticID(depots []vaulticDepot, repo string) string {
+	localID := vaulticConfiguredDepotID(depots, repo)
+	if localID == "" {
+		return ""
+	}
+	for _, depot := range depots {
+		if depot.ID == localID && vaulticValidResticID(depot.ResticID) {
+			return depot.ResticID
+		}
+	}
+	return ""
+}

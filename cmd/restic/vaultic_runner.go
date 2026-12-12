@@ -35,6 +35,8 @@ type vaulticRunnerHooks struct {
 	CloseNow func()
 	// CloudAuth returns the session credentials of a repository.
 	CloudAuth func(repo string) vaulticCloudAuth
+	// ResticID resolves the saved native ID on the UI thread.
+	ResticID func(repo string) string
 	// Completed runs after an operation finished without error.
 	Completed func(title string)
 	// RefreshLayout redraws the window after the progress area appeared.
@@ -169,12 +171,17 @@ func (r *vaulticEngineRunner) Run(title, repo, password string, opts vaulticRunO
 	h.Panel.Status.SetText(title + "…")
 	h.Log(vaulticT("Début : ") + title)
 	cloudAuth := h.CloudAuth(repo)
+	var validateID func(string) error
+	if h.ResticID != nil && !opts.Create && !opts.Inline {
+		expected := h.ResticID(repo)
+		validateID = func(actual string) error { return vaulticRequireResticID(expected, actual) }
+	}
 	redact := vaulticRedactCloudSecrets(vaulticRedactOperation(password), cloudAuth)
 	go func() {
 		terminal := &vaulticTerminal{line: func(line string) { r.Handle(ctx, title, line, nil, redact) }, output: io.Discard}
 		gopts := global.Options{
 			Repo: vaulticResolvedRepository(repo), Password: password, Backends: vaulticBackendsForSession(cloudAuth),
-			Term: terminal, JSON: true, Verbosity: 1,
+			Term: terminal, JSON: true, Verbosity: 1, ValidateRepositoryID: validateID,
 		}
 		var err error
 		if !opts.Create && !opts.Inline {

@@ -255,9 +255,11 @@ func (c *vaulticBackupController) launchJob(job vaulticJob) bool {
 	h.Panel.Progress.SetValue(0)
 	h.Panel.Status.SetText(title + "…")
 	h.Log(vaulticT("Début : ") + title + vaulticT(" — profil « ") + job.Profile + " »")
+	expected := vaulticConfiguredResticID(h.Settings.Depots, repo)
 	gopts := global.Options{
 		Repo: vaulticResolvedRepository(repo), Password: password, Backends: vaulticBackendsForSession(cloudAuth),
 		JSON: true, Verbosity: 1,
+		ValidateRepositoryID: func(actual string) error { return vaulticRequireResticID(expected, actual) },
 	}
 	exec := vaulticBackupExecutor(gopts, job.Sources, job.Excludes,
 		func(report *vaulticBackupReport, line string) {

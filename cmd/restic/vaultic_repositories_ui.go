@@ -240,24 +240,58 @@ func (c *vaulticRepositoriesController) savedDepot(location string) (vaulticDepo
 }
 
 // recordProbe stores the outcome of a connection test (UI thread only).
-func (c *vaulticRepositoriesController) recordProbe(location string, res vaulticProbeResult) {
+func (c *vaulticRepositoriesController) recordProbe(location string, res vaulticProbeResult, observed string) error {
 	depot, ok := c.savedDepot(location)
 	if !ok || res.State == vaulticConnNotTested {
-		return
+		return nil
 	}
 	next := vaulticRecordVerification(c.settings.Depots, depot.Location, res.State, time.Now())
+	if res.State == vaulticConnConnected {
+		id, err := vaulticBindResticID(depot.ResticID, observed)
+		if err != nil {
+			return err
+		}
+		for i := range next {
+			if next[i].Location == depot.Location {
+				next[i].ResticID = id
+			}
+		}
+	}
 	if err := c.hooks.Persist(next, c.active); err != nil {
 		c.hooks.Log(vaulticT("Erreur d'enregistrement des préférences : ") + err.Error())
-		return
+		return err
 	}
 	c.settings.Depots = next
 	c.Refresh()
+	return nil
 }
 
 // probe runs on the worker goroutine; the detail text is redacted because it
 // may quote engine errors.
-func (c *vaulticRepositoriesController) probe(ctx context.Context, g global.Options, location string) vaulticProbeResult {
-	return vaulticProbeRedacted(ctx, g, vaulticProbeTimeout, c.Sessions.get(location), vaulticVerifyDepot)
+func (c *vaulticRepositoriesController) probe(ctx context.Context, g global.Options, location, expected string) (vaulticProbeResult, string) {
+	// The probe can return before a backend stops. Use a buffered channel,
+	// not a shared string written by the detached worker.
+	observed := make(chan string, 1)
+	g.ValidateRepositoryID = func(actual string) error {
+		id, err := vaulticBindResticID(expected, actual)
+		if err == nil {
+			select {
+			case observed <- id:
+			default:
+			}
+		}
+		return err
+	}
+	res := vaulticProbeRedacted(ctx, g, vaulticProbeTimeout, c.Sessions.get(location), vaulticVerifyDepot)
+	if res.State == vaulticConnConnected {
+		select {
+		case id := <-observed:
+			return res, id
+		default:
+			return vaulticClassifyProbe(errors.New(vaulticT("Identifiant du dépôt restic invalide.")), true), ""
+		}
+	}
+	return res, ""
 }
 
 // Test checks a repository without changing it. Without a password it can
@@ -269,17 +303,23 @@ func (c *vaulticRepositoriesController) Test(location, password string, fromForm
 	if fromForm {
 		c.Setup.SetState(vaulticProbeResult{State: vaulticConnTesting})
 	}
+	depot, known := c.savedDepot(location)
+	var res vaulticProbeResult
+	var observed string
 	c.hooks.Run(vaulticT("Test de la connexion"), location, password, vaulticRunOptions{AllowNoPassword: true, Inline: true}, func(ctx context.Context, g global.Options) error {
-		res := c.probe(ctx, g, location)
-		if _, known := c.savedDepot(location); !known {
+		res, observed = c.probe(ctx, g, location, depot.ResticID)
+		if !known {
 			c.Sessions.forget(location)
 		}
-		fyne.Do(func() {
-			if fromForm {
-				c.Setup.SetState(res)
-			}
-			c.recordProbe(location, res)
-		})
+		if res.State != vaulticConnConnected && res.State != vaulticConnReachable {
+			final := res
+			fyne.Do(func() {
+				if fromForm {
+					c.Setup.SetState(final)
+				}
+				_ = c.recordProbe(location, final, "")
+			})
+		}
 		switch res.State {
 		case vaulticConnConnected, vaulticConnReachable:
 			return nil
@@ -287,7 +327,18 @@ func (c *vaulticRepositoriesController) Test(location, password string, fromForm
 			return context.Canceled
 		}
 		return errors.New(res.State.Label() + " — " + res.Detail)
-	}, nil)
+	}, func() error {
+		if err := c.recordProbe(location, res, observed); err != nil {
+			if fromForm {
+				c.Setup.SetState(vaulticClassifyProbe(err, password != ""))
+			}
+			return err
+		}
+		if fromForm {
+			c.Setup.SetState(res)
+		}
+		return nil
+	})
 }
 
 func (c *vaulticRepositoriesController) connectNew(setup vaulticStorageSetup, create bool) {
@@ -321,6 +372,7 @@ func (c *vaulticRepositoriesController) connectNew(setup vaulticStorageSetup, cr
 	}
 	c.Setup.SetState(vaulticProbeResult{State: vaulticConnTesting})
 	var outcome vaulticProbeResult
+	var nativeID string
 	c.hooks.Run(title, address, password, vaulticRunOptions{Create: create, Inline: true}, func(ctx context.Context, g global.Options) error {
 		var err error
 		if create {
@@ -330,6 +382,7 @@ func (c *vaulticRepositoriesController) connectNew(setup vaulticStorageSetup, cr
 			var repo *repository.Repository
 			repo, err = global.CreateRepository(createCtx, g, restic.StableRepoVersion, nil, printer)
 			if err == nil {
+				nativeID = repo.Config().ID
 				err = repo.Close()
 			}
 			if ctx.Err() == nil && createCtx.Err() != nil {
@@ -340,7 +393,7 @@ func (c *vaulticRepositoriesController) connectNew(setup vaulticStorageSetup, cr
 				outcome.Detail = vaulticT("Nouveau dépôt créé et ouvert.")
 			}
 		} else {
-			outcome = c.probe(ctx, g, address)
+			outcome, nativeID = c.probe(ctx, g, address, "")
 			switch outcome.State {
 			case vaulticConnConnected:
 			case vaulticConnNotTested:
@@ -348,6 +401,10 @@ func (c *vaulticRepositoriesController) connectNew(setup vaulticStorageSetup, cr
 			default:
 				err = errors.New(outcome.State.Label() + " — " + outcome.Detail)
 			}
+		}
+		if err == nil && !vaulticValidResticID(nativeID) {
+			err = errors.New(vaulticT("Identifiant du dépôt restic invalide."))
+			outcome = vaulticClassifyProbe(err, true)
 		}
 		if err != nil {
 			c.Sessions.forget(address)
@@ -358,7 +415,7 @@ func (c *vaulticRepositoriesController) connectNew(setup vaulticStorageSetup, cr
 		return err
 	}, func() error {
 		depots := append(append([]vaulticDepot(nil), c.settings.Depots...), vaulticDepot{
-			ID: id, Name: name, Location: address,
+			ID: id, Name: name, Location: address, ResticID: nativeID,
 			LastVerified: time.Now().UTC().Format(time.RFC3339), LastVerifiedState: vaulticConnConnected.Key(),
 		})
 		if err := c.hooks.Persist(depots, address); err != nil {

@@ -328,6 +328,7 @@ func vaulticMain(startHidden bool) {
 		SetBusy:       setBusy,
 		CloseNow:      closeWindow,
 		CloudAuth:     func(repo string) vaulticCloudAuth { return repos.Sessions.get(repo) },
+		ResticID: func(repo string) string { return vaulticConfiguredResticID(saved.Depots, repo) },
 		Completed:     func(string) { refreshRecentBackup() },
 		RefreshLayout: func() { windowContent.Refresh() },
 	})
