@@ -37,3 +37,18 @@ checks remain pending:
 See [LOCAL_AGENT_TASKS.md](LOCAL_AGENT_TASKS.md) for the next implementation and
 native acceptance work. Do not mark the milestone or publish a release on
 the strength of isolated tests or static inspection alone.
+
+
+## Reliability & Experience — second implementation increment
+
+Source changes are now in main for a per-profile protection dashboard,
+actionable profile cards, explicit manual and scheduled targets, restore-first
+navigation, retention/restore/prune confirmation binding, and stale profile
+dialog rejection. A native release verification mode and upstream-wide checks
+have been implemented. See [the test matrix](TEST_MATRIX.md) for verified scope
+and [local engineering handoff](LOCAL_AGENT_TASKS.md) for remaining work.
+
+Stable profile and repository identity, snapshot ownership, crash recovery
+under actual process termination, restore containment, vulnerability
+remediation, native UI acceptance and release distribution remain open.
+Do not declare a release solely on source changes.

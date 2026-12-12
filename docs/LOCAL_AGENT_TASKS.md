@@ -29,6 +29,19 @@ The following changes are already on main; do not implement them again:
 - `c5693c3`: `scripts/check.py --full-engine` and `--release` modes.
   Release mode rejects headless/cross-target configurations and requires
   full engine tests, race, build and vulnerability scan.
+- `896c330`: retention preview/deletion and prune verify the captured engine
+  repository; the prune confirmation displays the target.
+- `2daee68`: profile edit dialogs reject stale contexts and busy operations;
+  successful source edits invalidate dependent retention and schedule views.
+- `34d8fdc`: direct navigation from Overview profile cards; show manual
+  profile/repository context before backup and prioritize persistence warnings.
+
+The exact committed Python verification script and its unit test file were
+copied into a Linux environment and their Git blob hashes checked. All four
+unit tests passed; the actual release invocation with CGO_ENABLED=0 refused
+to proceed. The exact Overview source and test files also passed two isolated
+Go 1.23.2 tests using stubs for history/localization, with no gofmt differences.
+These are not full-repository results.
 
 These are remote source edits, not verified native builds. First run gofmt
 on the modified Go files (especially the English catalog), the localization
@@ -37,9 +50,12 @@ Then run `py scripts/check.py --release` in the native Windows environment.
 Do not declare the release ready before the required manual acceptance.
 
 UX next: capture real native screenshots, validate wrapping/spacing at minimum
-window size and display scaling, make the first-run repository setup more
-discoverable, show actual restore completion evidence, add actionable
-failure summaries and a filterable activity history. Preserve the existing
+window size and display scaling, including long profile names and repository
+addresses. Verify direct profile-card navigation and the busy state. Make the
+first-run repository setup more discoverable, show actual restore completion
+evidence, add actionable failure summaries and a filterable activity history.
+Verify that explicit schedule destination consent resets on target changes,
+and that stale file pickers cannot edit another profile. Preserve the existing
 safe restore and retention behavior. The new Overview cards are not proof
 that a snapshot still exists or that restoration was verified.
 

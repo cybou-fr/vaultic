@@ -36,7 +36,9 @@ repository suite. Run the actual tests at the current main revision.
 | Maintenance is not backup evidence | TestVaulticOverviewLastAttemptIgnoresMaintenance | Added, not run in full repository |
 | Schedule redirection requires explicit consent | TestVaulticAutomationDestinationChangeRequiresExplicitChoice | Added, not run in full repository |
 | Restore confirmation remains tied to original repository | TestVaulticRestoreConfirmationStaysBoundToRepository | Added, not run in full repository |
-| Native release guard rejects test driver or cross-target | scripts/test_check.py | Unit tests added; run locally |
+| Native release guard rejects test driver or cross-target | scripts/test_check.py | PASS: four isolated Python unit tests, exact committed blobs verified; actual CGO-disabled invocation rejected |
+| Overview action and latest-attempt presentation | TestVaulticNextOverviewAction, TestVaulticOverviewLastAttemptIgnoresMaintenance | PASS: isolated Go 1.23.2 checks of exact committed files with stubs; full package not run |
+| Stale source picker, busy engine and dependent views | TestVaulticSourceEditsInvalidateDependentViewsAndRefuseBusyEngine | Added, not run in full repository |
 
 Native UI, full engine, race detector, vulnerability scan and installation
 remain required. Source-level changes alone are not release evidence.
