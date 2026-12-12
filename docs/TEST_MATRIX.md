@@ -26,3 +26,17 @@ The remote-editing environment could not clone the full repository or build
 the native application. Its isolated Linux Go 1.23.2 checks are not a full
 Vaultic build, a race run of Vaultic, or evidence that these commits pass the
 repository suite. Run the actual tests at the current main revision.
+
+
+## Remote source changes, 12 December 2026 — awaiting integrated verification
+
+| Scenario | Added regression | Evidence status |
+| --- | --- | --- |
+| Context changes after retention confirmation | TestVaulticRetentionReviewRejectsContextChangesAfterConfirmation | Added, not run in full repository |
+| Maintenance is not backup evidence | TestVaulticOverviewLastAttemptIgnoresMaintenance | Added, not run in full repository |
+| Schedule redirection requires explicit consent | TestVaulticAutomationDestinationChangeRequiresExplicitChoice | Added, not run in full repository |
+| Restore confirmation remains tied to original repository | TestVaulticRestoreConfirmationStaysBoundToRepository | Added, not run in full repository |
+| Native release guard rejects test driver or cross-target | scripts/test_check.py | Unit tests added; run locally |
+
+Native UI, full engine, race detector, vulnerability scan and installation
+remain required. Source-level changes alone are not release evidence.

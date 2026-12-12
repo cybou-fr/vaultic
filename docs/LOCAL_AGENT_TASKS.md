@@ -14,6 +14,35 @@ Verify the current HEAD; do not redo these changes. The remote editor verified
 only isolated Go behavior using stubs and could not clone or compile the full
 repository. Native application and integrated tests are mandatory before any release.
 
+## Latest remote implementation (12 December 2026)
+
+The following changes are already on main; do not implement them again:
+
+- `e42df50`: retention confirmation revalidates the live preview, policy,
+  profile and repository before deletion.
+- `72f6918`: per-profile Overview cards, last backup evidence versus latest
+  attempt, next schedule, persistence warning and reordered navigation.
+- `02e8e83`: explicit schedule destination change with consent invalidation
+  when the proposed active repository changes.
+- `d16eb8f`: Overview password focus and source-tab navigation, prioritized
+  selective restoration and repository-bound full-restore confirmation.
+- `c5693c3`: `scripts/check.py --full-engine` and `--release` modes.
+  Release mode rejects headless/cross-target configurations and requires
+  full engine tests, race, build and vulnerability scan.
+
+These are remote source edits, not verified native builds. First run gofmt
+on the modified Go files (especially the English catalog), the localization
+tests, all Vaultic regressions and `py -m unittest discover -s scripts -p test_check.py`.
+Then run `py scripts/check.py --release` in the native Windows environment.
+Do not declare the release ready before the required manual acceptance.
+
+UX next: capture real native screenshots, validate wrapping/spacing at minimum
+window size and display scaling, make the first-run repository setup more
+discoverable, show actual restore completion evidence, add actionable
+failure summaries and a filterable activity history. Preserve the existing
+safe restore and retention behavior. The new Overview cards are not proof
+that a snapshot still exists or that restoration was verified.
+
 ## P0 — Native toolchain and current baseline
 
 1. Inspect git status, HEAD, go version, go env, C toolchain and existing
