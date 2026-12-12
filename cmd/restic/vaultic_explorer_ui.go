@@ -50,6 +50,16 @@ func vaulticOpenExplorerAtPath(app fyne.App, snapshot vaulticSnapshot, run func(
 	clear := widget.NewButton(vaulticT("Vider la sélection"), nil)
 	restore := widget.NewButton(vaulticT("Restaurer la sélection…"), nil)
 	restore.Importance = widget.HighImportance
+	restoredDirectory := ""
+	openRestored := widget.NewButton(vaulticT("Ouvrir le dossier restauré"), func() {
+		if restoredDirectory == "" {
+			return
+		}
+		if err := app.OpenURL(vaulticFileURL(restoredDirectory)); err != nil {
+			dialog.ShowError(err, w)
+		}
+	})
+	openRestored.Hide()
 
 	files := widget.NewList(func() int { return len(nodes) }, vaulticListLabel,
 		func(id widget.ListItemID, obj fyne.CanvasObject) {
@@ -258,6 +268,8 @@ func vaulticOpenExplorerAtPath(app fyne.App, snapshot vaulticSnapshot, run func(
 					run(vaulticT("Restauration de la sélection"), func(ctx context.Context, opts global.Options) error {
 						fyne.Do(func() {
 							if !closed {
+								restoredDirectory = ""
+								openRestored.Hide()
 								info.SetText(vaulticT("Restauration en cours…"))
 							}
 						})
@@ -269,6 +281,10 @@ func vaulticOpenExplorerAtPath(app fyne.App, snapshot vaulticSnapshot, run func(
 						fyne.Do(func() {
 							if !closed {
 								info.SetText(status)
+								if err == nil {
+									restoredDirectory = destination
+									openRestored.Show()
+								}
 							}
 						})
 						return err
@@ -288,6 +304,7 @@ func vaulticOpenExplorerAtPath(app fyne.App, snapshot vaulticSnapshot, run func(
 			container.NewHScroll(details),
 			container.NewHBox(toggle, clear),
 			container.NewBorder(nil, nil, nil, restore, count),
+			openRestored,
 		))),
 		nil, nil, container.NewPadded(vaulticSurface(container.NewStack(files, empty))),
 	))

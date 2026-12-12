@@ -3,6 +3,13 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Ouvrir le dossier restauré": "Open restored folder",
+	"La restauration est terminée. Vérifiez les fichiers dans le dossier suivant :": "Restoration is complete. Check the files in the following folder:",
+	"Consultez le détail et le journal technique, puis vérifiez l'accès au dépôt avant de réessayer.": "Read the details and technical log, then check repository access before retrying.",
+	"Le résultat est incertain. Vérifiez les instantanés du dépôt avant de relancer la sauvegarde.": "The outcome is uncertain. Check the repository snapshots before running the backup again.",
+	"Consultez la planification du profil et vérifiez les conditions de la prochaine exécution.": "Review the profile schedule and check the conditions for the next run.",
+	"L'opération a été annulée. Vous pouvez la relancer lorsque vous êtes prêt.": "The operation was cancelled. You can run it again when ready.",
+	"Aucune opération enregistrée.": "No recorded operations.",
 	"Destination de la sauvegarde manuelle": "Manual backup destination",
 	"Conservez le mot de passe de chiffrement en lieu sûr. Sans une clé utilisable, Vaultic ne peut pas récupérer vos données.": "Keep the encryption password somewhere safe. Without a usable key, Vaultic cannot recover your data.",
 	"Tous les résultats": "All outcomes",

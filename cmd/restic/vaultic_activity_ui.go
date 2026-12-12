@@ -40,15 +40,15 @@ func vaulticFilterActivity(records []vaulticRunRecord, status, query string) []v
 }
 
 type vaulticActivityController struct {
-	Content fyne.CanvasObject
-	history *vaulticHistoryStore
-	search  *widget.Entry
-	status  *widget.Select
-	count   *widget.Label
-	list    *widget.List
-	detail  *fyne.Container
-	records []vaulticRunRecord
-	visible []vaulticRunRecord
+	Content  fyne.CanvasObject
+	history  *vaulticHistoryStore
+	search   *widget.Entry
+	status   *widget.Select
+	count    *widget.Label
+	list     *widget.List
+	detail   *fyne.Container
+	records  []vaulticRunRecord
+	visible  []vaulticRunRecord
 	statuses map[string]string
 }
 
@@ -88,8 +88,11 @@ func newVaulticActivityController(history *vaulticHistoryStore) *vaulticActivity
 		r := c.visible[id]
 		c.detail.Objects = []fyne.CanvasObject{
 			vaulticWrappedLabel(vaulticT("Profil") + " : " + r.Profile),
-			vaulticWrappedLabel(vaulticT("Dépôt de destination") + " : " + r.Repository),
+			vaulticWrappedLabel(vaulticT("Dépôt de destination") + " : " + vaulticSafeLocation(r.Repository)),
 			vaulticHistoryRow(r, time.Local),
+		}
+		if advice := vaulticActivityAdvice(r); advice != "" {
+			c.detail.Add(vaulticWrappedLabel(advice))
 		}
 		c.detail.Refresh()
 	}
@@ -106,6 +109,22 @@ func newVaulticActivityController(history *vaulticHistoryStore) *vaulticActivity
 	return c
 }
 
+// Advice depends only on recorded outcomes, not on guesses about the cause.
+func vaulticActivityAdvice(r vaulticRunRecord) string {
+	switch r.Status {
+	case vaulticStatusFailure:
+		return vaulticT("Consultez le détail et le journal technique, puis vérifiez l'accès au dépôt avant de réessayer.")
+	case vaulticStatusInterrupted:
+		return vaulticT("Le résultat est incertain. Vérifiez les instantanés du dépôt avant de relancer la sauvegarde.")
+	case vaulticStatusSkipped:
+		return vaulticT("Consultez la planification du profil et vérifiez les conditions de la prochaine exécution.")
+	case vaulticStatusCancelled:
+		return vaulticT("L'opération a été annulée. Vous pouvez la relancer lorsque vous êtes prêt.")
+	default:
+		return ""
+	}
+}
+
 func (c *vaulticActivityController) clearDetail() {
 	c.detail.Objects = []fyne.CanvasObject{vaulticWrappedLabel(vaulticT("Sélectionnez une opération pour consulter son résultat."))}
 	c.detail.Refresh()
@@ -116,7 +135,9 @@ func (c *vaulticActivityController) applyFilter() {
 	c.list.UnselectAll()
 	c.clearDetail()
 	c.list.Refresh()
-	if len(c.visible) == 0 {
+	if len(c.records) == 0 {
+		c.count.SetText(vaulticT("Aucune opération enregistrée."))
+	} else if len(c.visible) == 0 {
 		c.count.SetText(vaulticT("Aucune opération ne correspond aux filtres."))
 	} else {
 		c.count.SetText(fmt.Sprintf(vaulticT("%d sur %d opération(s)"), len(c.visible), len(c.records)))

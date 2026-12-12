@@ -47,3 +47,12 @@ func TestVaulticActivityRefreshKeepsFilterAndSelectionWhenUnchanged(t *testing.T
 		t.Fatal("empty results must not retain stale details")
 	}
 }
+
+func TestVaulticActivityAdviceDoesNotInventFailureCause(t *testing.T) {
+	if advice := vaulticActivityAdvice(vaulticRunRecord{Status: vaulticStatusInterrupted}); advice == "" {
+		t.Fatal("interrupted operation must explain uncertainty")
+	}
+	if advice := vaulticActivityAdvice(vaulticRunRecord{Status: vaulticStatusSuccess}); advice != "" {
+		t.Fatal("success must not show failure advice")
+	}
+}

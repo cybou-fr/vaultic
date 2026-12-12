@@ -322,6 +322,7 @@ func (c *vaulticSnapshotsController) compare() {
 	if !ok || len(c.snapshots) < 2 {
 		return
 	}
+	originalRepo := c.hooks.ActiveRepository()
 	options, ids, initial := vaulticComparisonChoices(c.snapshots, target)
 	compareSelect := widget.NewSelect(options, nil)
 	compareSelect.SetSelected(initial)
@@ -340,17 +341,23 @@ func (c *vaulticSnapshotsController) compare() {
 		if sourceID == "" || sourceID == target.ID {
 			return
 		}
+		if !vaulticRepositoryContextMatches(originalRepo, c.hooks.ActiveRepository()) {
+			dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Actualisez la liste des instantanés."), w)
+			return
+		}
 		var comparison vaulticSnapshotComparison
-		originalRepo := vaulticResolvedRepository(c.hooks.ActiveRepository())
 		knownSnapshots := append([]vaulticSnapshot(nil), c.snapshots...)
 		c.hooks.RunWithDepot(vaulticT("Comparaison des instantanés"),
 			func(ctx context.Context, g global.Options) error {
+				if !vaulticRepositoryContextMatches(originalRepo, g.Repo) {
+					return errors.New(vaulticT("Dépôt modifié"))
+				}
 				var err error
 				comparison, err = vaulticCompareSnapshots(ctx, g, sourceID, target.ID)
 				return err
 			}, func() error {
 				vaulticShowVisualComparison(c.hooks.App, comparison, func(snapshotID, selectedPath string) {
-					if originalRepo != vaulticResolvedRepository(c.hooks.ActiveRepository()) {
+					if !vaulticRepositoryContextMatches(originalRepo, c.hooks.ActiveRepository()) {
 						dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Revenez au dépôt d'origine avant de restaurer cet élément."), w)
 						return
 					}
@@ -367,7 +374,7 @@ func (c *vaulticSnapshotsController) compare() {
 						return
 					}
 					vaulticOpenExplorerAtPath(c.hooks.App, sourceSnapshot, func(title string, operation func(context.Context, global.Options) error) {
-						if originalRepo != vaulticResolvedRepository(c.hooks.ActiveRepository()) {
+						if !vaulticRepositoryContextMatches(originalRepo, c.hooks.ActiveRepository()) {
 							dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Le dépôt a changé. Fermez cet explorateur puis rechargez l'historique."), w)
 							return
 						}
@@ -427,11 +434,21 @@ func (c *vaulticSnapshotsController) restore() {
 					dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Le dépôt a changé. Actualisez les instantanés avant de restaurer."), w)
 					return
 				}
-				c.hooks.Run(vaulticT("Restauration"), func(ctx context.Context, g global.Options) error {
+				c.hooks.RunWithDepot(vaulticT("Restauration"), func(ctx context.Context, g global.Options) error {
 					if !vaulticRepositoryContextMatches(repository, g.Repo) {
 						return errors.New(vaulticT("Le dépôt a changé. Actualisez les instantanés avant de restaurer."))
 					}
 					return vaulticRestoreSnapshot(ctx, g, id, nil, dest)
+				}, func() error {
+					content := vaulticWrappedLabel(vaulticT("La restauration est terminée. Vérifiez les fichiers dans le dossier suivant :") + "\n" + dest)
+					dialog.NewCustomConfirm(vaulticT("Restauration terminée"), vaulticT("Ouvrir le dossier restauré"), vaulticT("Fermer"), content, func(open bool) {
+						if open {
+							if err := c.hooks.App.OpenURL(vaulticFileURL(dest)); err != nil {
+								dialog.ShowError(err, w)
+							}
+						}
+					}, w).Show()
+					return nil
 				})
 			}, w)
 	}, w).Show()
