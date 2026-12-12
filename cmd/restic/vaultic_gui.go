@@ -413,6 +413,8 @@ func vaulticMain(startHidden bool) {
 	protectionWarning.Importance = widget.WarningImportance
 	protectionWarning.Hide()
 	var previousProtection []string
+	var previousProtectionBusy bool
+	var openProfile func(string)
 	refreshProtection = func() {
 		if automationUI == nil {
 			return
@@ -444,15 +446,25 @@ func vaulticMain(startHidden bool) {
 			}
 			rows = append(rows, profile.Name, body)
 		}
-		if strings.Join(rows, "\x00") == strings.Join(previousProtection, "\x00") {
+		isBusy := busy.Load()
+		if strings.Join(rows, "\x00") == strings.Join(previousProtection, "\x00") && isBusy == previousProtectionBusy {
 			return
 		}
 		previousProtection = rows
+		previousProtectionBusy = isBusy
 		cards := make([]fyne.CanvasObject, 0, len(rows)/2)
 		for j := 0; j < len(rows); j += 2 {
-			title := vaulticWrappedLabel(rows[j])
+			name := rows[j]
+			title := vaulticWrappedLabel(name)
 			title.TextStyle = fyne.TextStyle{Bold: true}
-			cards = append(cards, vaulticSurfaceRaised(container.NewVBox(title, vaulticWrappedLabel(rows[j+1]))))
+			open := widget.NewButton(vaulticT("Ouvrir le profil"), func() {
+				if !busy.Load() && openProfile != nil {
+					openProfile(name)
+				}
+			})
+			open.Importance = widget.LowImportance
+			vaulticSetButtonEnabled(open, !isBusy)
+			cards = append(cards, vaulticSurfaceRaised(container.NewVBox(title, vaulticWrappedLabel(rows[j+1]), open)))
 		}
 		protectionRows.Objects = cards
 		protectionRows.Refresh()
@@ -464,6 +476,10 @@ func vaulticMain(startHidden bool) {
 		action := overviewAction()
 		label, hint := action.presentation()
 		startBackup.SetText(label)
+		hint += "\n" + vaulticT("Profil") + " : " + profiles.Current().Name
+		if repo := repos.Active(); repo != "" {
+			hint += "\n" + vaulticT("Dépôt actif") + " : " + vaulticSafeLocation(repo)
+		}
 		overviewHint.SetText(hint)
 		refreshProtection()
 		vaulticSetButtonEnabled(startBackup, !busy.Load())
@@ -634,6 +650,16 @@ func vaulticMain(startHidden bool) {
 	stopFocusFollow = vaulticKeepFocusVisible(w, append([]*container.Scroll{overviewPage, storagePage, checkPage, repositoriesPage, settingsPage}, backupScrolls...))
 	nav := vaulticNewNavigation(pages)
 	navigate := nav.Navigate
+	openProfile = func(name string) {
+		profiles.Select.SetSelected(name)
+		if profiles.Current().Name != name {
+			return // the profile selection was not persisted
+		}
+		navigate(vaulticPageBackup)
+		if backupTabs != nil {
+			backupTabs.SelectIndex(0)
+		}
+	}
 	// Password entry changes do not otherwise refresh the overview's CTA.
 	repos.Password.OnChanged = func(string) { refreshOverview() }
 	setupButton.OnTapped = func() { navigate(vaulticPageRepositories) }

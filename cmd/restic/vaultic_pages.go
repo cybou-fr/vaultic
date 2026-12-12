@@ -63,11 +63,12 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 	))
 	content := container.NewVBox(
 		vaulticPageHeading(vaulticT("Vue d’ensemble"), vaulticT("Protection de vos données")),
-		nextStep, snapshotOverview,
 	)
 	if p.ProtectionWarning != nil {
 		content.Add(p.ProtectionWarning)
 	}
+	content.Add(nextStep)
+	content.Add(snapshotOverview)
 	if p.Protection != nil {
 		content.Add(vaulticSurface(container.NewVBox(
 			vaulticHeading(vaulticT("Protection par profil"), 19),
