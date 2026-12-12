@@ -80,3 +80,16 @@ Four tested file blobs verified against GitHub; no native build or restic integr
 
 Four isolated test functions passed; verified committed file blobs, not a
 full Vaultic race run. Go 1.26/native build and integrated tests remain blocked.
+
+## Authenticated repository binding — 13 December 2026
+
+| Scenario | Evidence |
+| --- | --- |
+| Native config ID validation, mismatch and missing binding | PASS: eight isolated subtests with race detector |
+| Explicit scheduled target binding and replacement | PASS: isolated Go test with race detector |
+| Same-address consent and changed identity | Fyne regression added, not run |
+| Evidence requires native identity | History regression added, not run |
+| Distinct restic repositories using identical passwords: list, backup, restore | Disposable integration test added, not run |
+| Migration and all engine entry points | Native/full integration pending |
+
+Exact final native helper and test Git blobs verified locally. Full build remains blocked; no release claim.

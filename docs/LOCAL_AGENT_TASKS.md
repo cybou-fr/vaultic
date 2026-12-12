@@ -388,3 +388,71 @@ unavailable in this environment.
   connection with verified recoverability.
 - Native UX and usability acceptance remain mandatory. No release without
   owner approval.
+
+
+## Authenticated repository binding — 13 December 2026
+
+Implemented in main:
+
+- `400938b`: optional authenticated config-ID validator in the embedded
+  engine's OpenRepository path, before returning the opened repository to
+  the command. The standalone CLI does not set the validator.
+- `cf1ab7d`: explicit authenticated create/connect/test establishes the
+  native ID and saves it; a mismatch cannot silently replace the binding.
+  GUI engine opens and backup jobs use the captured expected identity.
+- `2a2fb7c`: schedules carry local and native target IDs. Missing or
+  replacement bindings do not launch or consume slots automatically.
+- `65b46d3`: guide the user to verify an unbound target; show pending
+  schedule confirmation, including the same address; reset consent when
+  the candidate identity changes.
+- `77d20d0`: live backup evidence requires the profile, configured depot
+  and native restic ID. Earlier history remains in Activity, not positive
+  evidence for a new binding.
+- `17d11ca`: settings schema 2/history schema 3; disposable two-repository
+  test for listing, backup and restore with identical passwords but
+  distinct config IDs; mismatch text describes access refusal.
+
+The native ID is authenticated repository configuration metadata, not
+physical disk identity. An exact repository clone can have the same ID.
+No claim of protection against malicious authorized writers, arbitrary
+storage replacement during an already-open operation, or complete
+backend verification. This changes the embedded open boundary; audit
+every engine entry point in integrated tests.
+
+Migration is intentionally conservative: existing depots require an
+explicit password-verified connection; existing schedules require explicit
+destination confirmation, even when the address did not change.
+Do not auto-adopt legacy identity or restore history. If a truly different
+repository is to be used, forget the old configured entry without deleting
+remote data, register the new one and explicitly rebind the schedule.
+
+Evidence: copied native identity helper/test and existing local identity
+helper into isolated Go 1.23.2 with minimal settings/schedule/localization
+stubs. The exact final native helper and test Git blobs
+`f14a57885bf0f35a4a8b847d5631c532d6b76091` and
+`1c12bb9b320f38be2408cde290cf3a562edd8c32` matched. Two test functions
+passed with race detector (eight native identity subtests and explicit
+schedule-binding scenarios). No full restic/Fyne execution. The native
+toolchain is still unavailable and GitHub DNS fails in the execution
+environment.
+
+### Local acceptance before recovery verification
+
+1. Build, gofmt, verify catalogs, run full current main regressions and
+   the release check. Fix integration/compilation failures before more UI
+   changes.
+2. Upgrade a disposable schema-0/1 settings and history fixture. Verify
+   no silent rewrite of unsupported versions, no accidental launch of
+   unbound schedules, explicit same-address confirmation after successful
+   password check, failed persistence and cancellation. Check both locales.
+3. Run TestVaulticNativeIdentityBlocksDifferentRepositoryWithSamePassword
+   and extend it to forget/prune/check/search and backend emulator coverage.
+   Test backend replacement, password failure, persistence failure, restart,
+   and same-ID clone limitations; CLI interoperability without validator.
+4. Verify Overview and Automation show no positive backup evidence from
+   old rows without native identity; history is still visible globally.
+5. Next: typed, persisted sample recovery evidence scoped to exact native
+   repository/snapshot ID; bounded verified sample restore in an owned
+   temporary directory and safe cleanup. Then guided first backup and
+   native visual/usability acceptance. Do not claim recoverability solely
+   from identity, tags or successful backup records.
