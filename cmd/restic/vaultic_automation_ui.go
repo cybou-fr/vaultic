@@ -72,9 +72,12 @@ type vaulticAutomationUI struct {
 	weekRow   fyne.CanvasObject
 	monthRow  fyne.CanvasObject
 
-	saveButton  *widget.Button
-	pauseButton *widget.Button
-	message     *widget.Label
+	saveButton      *widget.Button
+	pauseButton     *widget.Button
+	message         *widget.Label
+	rebind          *widget.Check
+	rebindTarget    *widget.Label
+	rebindCandidate string
 
 	scheduleValue, nextValue, lastValue, activityValue, targetValue *widget.Label
 	warning                                                         *widget.Label
@@ -130,6 +133,8 @@ func newVaulticAutomationUI(h vaulticAutomationHooks) *vaulticAutomationUI {
 	u.pauseButton = widget.NewButtonWithIcon(vaulticT("Mettre en pause"), theme.MediaPauseIcon(), u.togglePause)
 	u.message = vaulticWrappedLabel("")
 	u.message.Importance = widget.DangerImportance
+	u.rebind = widget.NewCheck(vaulticT("Changer explicitement le dépôt de destination"), nil)
+	u.rebindTarget = vaulticWrappedLabel("")
 
 	u.scheduleValue, u.nextValue = widget.NewLabel(""), vaulticWrappedLabel("")
 	u.lastValue, u.activityValue = vaulticWrappedLabel(""), vaulticWrappedLabel("")
@@ -152,13 +157,14 @@ func newVaulticAutomationUI(h vaulticAutomationHooks) *vaulticAutomationUI {
 		labeledRow(vaulticT("Fréquence"), u.frequency),
 		u.hoursRow, u.clockRow,
 		u.advanced,
+		u.rebindTarget, u.rebind,
 		u.message,
 		container.NewGridWrap(fyne.NewSize(250, 40), u.saveButton, u.pauseButton),
 	)
 	u.Content = container.NewVBox(
 		vaulticSurface(container.NewVBox(vaulticHeading(vaulticT("Automatisation"), 20), status)),
 		vaulticSurface(container.NewVBox(vaulticHeading(vaulticT("Planification"), 18), form,
-			vaulticWrappedLabel(vaulticT("Le dépôt actif est fixé à cette planification lors de l'enregistrement. Pour choisir un autre dépôt, activez-le dans Dépôts, puis enregistrez la planification. Vaultic doit rester ouvert et le mot de passe du dépôt doit être saisi. Aucun instantané n'est supprimé automatiquement.")))),
+			vaulticWrappedLabel(vaulticT("La destination d'une planification existante ne change pas lorsque vous sélectionnez un autre dépôt. Pour la modifier, activez le nouveau dépôt, cochez le changement de destination, puis enregistrez. Vaultic doit rester ouvert et le mot de passe du dépôt doit être disponible. Aucun instantané n'est supprimé automatiquement.")))),
 		vaulticSurface(container.NewVBox(vaulticHeading(vaulticT("Historique récent"), 18), u.historyBox)),
 	)
 	u.Load()
@@ -176,6 +182,8 @@ func vaulticStatusLine(title string, value fyne.CanvasObject) fyne.CanvasObject 
 // Load shows the selected profile's schedule in the controls.
 func (u *vaulticAutomationUI) Load() {
 	u.loading = true
+	u.rebind.SetChecked(false)
+	u.rebindCandidate = ""
 	profile := u.hooks.Profile()
 	s := vaulticSchedule{Kind: vaulticScheduleManual, EveryHours: 24, Time: "02:00", MonthDay: 1}
 	if profile.Schedule != nil {
@@ -235,6 +243,33 @@ func (u *vaulticAutomationUI) updateRows() {
 	} else {
 		u.enabled.Enable()
 	}
+	u.refreshDestinationChoice()
+}
+
+// A new active repository is only a candidate, never an implicit replacement.
+// Changing the candidate clears any previous consent.
+func (u *vaulticAutomationUI) refreshDestinationChoice() {
+	active := ""
+	if u.hooks.ActiveRepository != nil {
+		active = u.hooks.ActiveRepository()
+	}
+	profile := u.hooks.Profile()
+	kind := vaulticFrequencyKinds[u.frequency.Selected]
+	if active == "" || profile.Schedule == nil || profile.Schedule.Repository == "" ||
+		active == profile.Schedule.Repository || kind == "" || kind == vaulticScheduleManual {
+		u.rebind.SetChecked(false)
+		u.rebindCandidate = ""
+		u.rebind.Hide()
+		u.rebindTarget.Hide()
+		return
+	}
+	if active != u.rebindCandidate {
+		u.rebind.SetChecked(false)
+		u.rebindCandidate = active
+	}
+	u.rebindTarget.SetText(vaulticT("Nouvelle destination proposée : ") + vaulticSafeLocation(active))
+	u.rebindTarget.Show()
+	u.rebind.Show()
 }
 
 func (u *vaulticAutomationUI) controlsChanged() {
@@ -278,10 +313,20 @@ func (u *vaulticAutomationUI) save() {
 		u.message.SetText(err.Error())
 		return
 	}
+	if u.rebind.Checked && s.Kind != vaulticScheduleManual {
+		if u.hooks.ActiveRepository == nil || u.rebindCandidate == "" ||
+			u.hooks.ActiveRepository() != u.rebindCandidate {
+			u.refreshDestinationChoice()
+			u.message.SetText(vaulticT("Le dépôt actif a changé : vérifiez la destination proposée."))
+			return
+		}
+		s.Repository = u.rebindCandidate
+	}
 	if err := u.hooks.SetSchedule(s); err != nil {
 		u.message.SetText(err.Error())
 		return
 	}
+	u.rebind.SetChecked(false)
 	u.message.SetText("")
 	u.Refresh()
 }
@@ -460,6 +505,7 @@ func vaulticHistoryRow(r vaulticRunRecord, loc *time.Location) fyne.CanvasObject
 
 // Refresh updates the status block and the history list.
 func (u *vaulticAutomationUI) Refresh() {
+	u.refreshDestinationChoice()
 	sum := vaulticSummarize(u.hooks)
 	u.scheduleValue.SetText(sum.Schedule)
 	u.targetValue.SetText(sum.Target)

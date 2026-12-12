@@ -3,6 +3,9 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Changer explicitement le dépôt de destination": "Explicitly change the destination repository",
+	"Nouvelle destination proposée : ": "Proposed new destination: ",
+	"Le dépôt actif a changé : vérifiez la destination proposée.": "The active repository has changed: review the proposed destination.",
 	"Dernière tentative": "Last attempt",
 	"Protection de vos données": "Protect your data",
 	"Protection par profil": "Protection by profile",
@@ -462,7 +465,7 @@ var vaulticEnglish = map[string]string{
 	"Le dépôt %q ne doit pas se trouver dans une source sauvegardée (%q)":                                                          "The repository %q must not be inside a backed-up source (%q)",
 	"Le dépôt a changé depuis l'aperçu : un instantané prévu pour suppression doit désormais être conservé. Recommencez l'aperçu.": "The repository changed since the preview: a snapshot planned for deletion must now be kept. Run the preview again.",
 	"Le dépôt a changé. Fermez cet explorateur puis rechargez l'historique.":                                                       "The repository changed. Close this explorer, then reload the history.",
-	"Le dépôt actif est fixé à cette planification lors de l'enregistrement. Pour choisir un autre dépôt, activez-le dans Dépôts, puis enregistrez la planification. Vaultic doit rester ouvert et le mot de passe du dépôt doit être saisi. Aucun instantané n'est supprimé automatiquement.": "The active repository is pinned to this schedule when you save it. To choose another repository, activate it in Repositories, then save the schedule. Vaultic must stay open and the repository password must be entered. No snapshot is deleted automatically.",
+	"La destination d'une planification existante ne change pas lorsque vous sélectionnez un autre dépôt. Pour la modifier, activez le nouveau dépôt, cochez le changement de destination, puis enregistrez. Vaultic doit rester ouvert et le mot de passe du dépôt doit être disponible. Aucun instantané n'est supprimé automatiquement.": "An existing schedule keeps its destination when you select another repository. To change it, activate the new repository, select the destination change option, then save. Vaultic must remain running and the repository password must be available. No snapshot is deleted automatically.",
 	"Le dépôt de destination est invalide.":                                                         "The destination repository is invalid.",
 	"Le dépôt doit se trouver en dehors des dossiers sauvegardés.":                                  "The repository must be outside the backed-up folders.",
 	"Le dépôt n'est plus enregistré.":                                                               "The repository is no longer saved.",

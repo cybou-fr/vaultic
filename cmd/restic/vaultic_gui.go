@@ -476,6 +476,9 @@ func vaulticMain(startHidden bool) {
 	updateActions = func() {
 		refreshRecentBackup()
 		refreshOverview()
+		if automationUI != nil {
+			automationUI.refreshDestinationChoice()
+		}
 		if len(profiles.Sources()) == 0 {
 			profiles.Empty.Show()
 		} else {
@@ -517,7 +520,11 @@ func vaulticMain(startHidden bool) {
 		Profile: func() vaulticBackupProfile { return profiles.Current() },
 		SetSchedule: func(schedule vaulticSchedule) error {
 			destination := repos.Active()
-			if current := profiles.Current().Schedule; current != nil && current.Repository != "" {
+			if schedule.Repository != "" {
+				if schedule.Repository != destination {
+					return errors.New(vaulticT("Le dépôt actif a changé : vérifiez la destination proposée."))
+				}
+			} else if current := profiles.Current().Schedule; current != nil && current.Repository != "" {
 				destination = current.Repository
 			}
 			next, err := vaulticApplySchedule(saved.Profiles, profiles.Index(), schedule, destination, time.Now())

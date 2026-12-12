@@ -294,3 +294,34 @@ func TestVaulticCaptureAutomationScreens(t *testing.T) {
 	f.ui.Refresh()
 	save("automation-advanced-narrow.png", fyne.NewSize(430, 1900))
 }
+
+// Selecting a different repository does not authorize redirecting a schedule.
+func TestVaulticAutomationDestinationChangeRequiresExplicitChoice(t *testing.T) {
+	f := newAutomationFixture(t)
+	old := vaulticSchedule{Kind: vaulticScheduleDaily, Enabled: true, Time: "09:00", Repository: "local:/old"}
+	f.profile.Schedule = &old
+	f.ui.Load()
+	if !f.ui.rebind.Visible() || f.ui.rebind.Checked {
+		t.Fatal("a different destination must be offered but not preselected")
+	}
+	f.ui.save()
+	if len(f.saved) != 1 || f.saved[0].Repository != "" {
+		t.Fatalf("implicit redirect requested: %+v", f.saved)
+	}
+	f.profile.Schedule = &old
+	f.ui.Load()
+	f.ui.rebind.SetChecked(true)
+	f.ui.save()
+	if len(f.saved) != 2 || f.saved[1].Repository != "local:/repo" {
+		t.Fatalf("explicit redirect not requested: %+v", f.saved)
+	}
+
+	f.profile.Schedule = &old
+	f.ui.Load()
+	f.ui.rebind.SetChecked(true)
+	f.ui.hooks.ActiveRepository = func() string { return "local:/other" }
+	f.ui.save()
+	if len(f.saved) != 2 || f.ui.rebind.Checked || f.ui.message.Text == "" {
+		t.Fatal("changed candidate must require renewed consent")
+	}
+}
