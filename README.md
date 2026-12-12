@@ -52,7 +52,7 @@ L'interface de bureau Fyne utilise une palette nuit bleu profond avec un accent 
 
 - **Vue d'ensemble** : prochaine action, résultats enregistrés par profil, dépôt et planification.
 - **Sauvegarde** : sources, destination manuelle, automatisation et conservation explicite.
-- **Restaurer** : recherche dans les métadonnées des instantanés chargés, exploration, comparaison et restauration complète ou sélective.
+- **Restaurer** : recherche directe de versions de fichiers dans les dix instantanés les plus récents du dépôt (maximum 200 résultats), recherche dans les métadonnées, exploration, comparaison et restauration complète ou sélective.
 - **Dépôts** : configuration des stockages, connexion, mot de passe et identifiants de session.
 - **Activité** : historique local des sauvegardes et de la conservation, filtres et journal technique séparé.
 - **Intégrité / Stockage** : vérification et analyse manuelles du dépôt.

@@ -66,3 +66,7 @@ See [UX_ACCEPTANCE.md](UX_ACCEPTANCE.md) for proposed measurable usability,
 recovery, safety and accessibility targets. Validate the existing native build
 before extending the UI further. File-first recovery and scoped restore evidence
 are next product priorities, not yet implemented.
+
+## File-first recovery — initial implementation
+
+Direct bounded file-version search and explicit profile evidence states are in main. See [UX acceptance](UX_ACCEPTANCE.md) for scope and native acceptance. Stable identities, persistent restore evidence, complete onboarding and usability testing remain open.

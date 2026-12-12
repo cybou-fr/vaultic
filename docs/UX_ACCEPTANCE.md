@@ -113,3 +113,43 @@ comparisons on equivalent file-backup tasks, storage and data. A release
 candidate needs native regression, security, crash/recovery and installation
 evidence in addition to this UX contract. See TEST_MATRIX.md and
 LOCAL_AGENT_TASKS.md.
+
+## First file-first recovery and protection increment — 13 December 2026
+
+Implemented in main:
+
+- `0d35086`: file-version search orchestration and UI; explicit selection,
+  full snapshot ID and existing safe selective restore flow.
+- `c5724a7`: typed recorded-evidence states for each protection profile.
+- `f076840`: direct file search without a prior snapshot list; the user
+  explicitly starts the operation, then Vaultic reads current metadata.
+
+The initial search is scoped to one configured repository, up to 10 newest
+snapshots and 200 returned file-version rows. A 45-second context deadline
+covers metadata and search; timely termination still depends on the backend
+honouring cancellation. Search is partial when limits are reached. Errors
+and cancellation are not presented as complete results. No persistent index
+or cross-repository access. Results identify a path, snapshot and host; no
+automatic restore. The existing empty-directory and confirmation rules
+remain in force. Repository address checks do not replace native repository
+identity verification.
+
+Four isolated Go 1.23.2 tests passed, including 11 protection-state
+subtests. Git blob hashes of the two logic files and two tests matched
+the copies executed locally. Snapshot and history models/localization
+were stubbed; neither Fyne nor the embedded engine ran. Native build
+and integrated tests remain blocked in the remote environment because
+Go 1.26 is unavailable and GitHub DNS fails. New catalog keys were
+checked for duplicates; full catalog coverage and formatting remain local tasks.
+
+Next native acceptance: build current main; test direct search with no
+prior snapshot load, empty repository, same name in different paths/hosts,
+multiple file versions, long paths, 11+ snapshots, 200+ results, no matches,
+timeout/cancellation, switching repositories before opening a result, and
+byte-for-byte restoration from the exact selected snapshot. Test profile
+states after failure, skipped run, interruption and history-write errors.
+Confirm no success label implies verified restore. Use disposable data only.
+
+Next implementation: stable identities and durable typed recovery evidence;
+then first-run walkthrough and real native visual/usability tests.
+Do not declare a release or claim full coverage from these isolated checks.

@@ -53,3 +53,16 @@ remain required. Source-level changes alone are not release evidence.
 | Opening destination after successful restoration | Source implemented; native Windows verification pending |
 | Activity guidance and accurate scope | Regression added, not run |
 | Native first-run/backup/restore/activity layout | BLOCKED in remote environment; local screenshots required |
+
+## File-first recovery and protection — 13 December 2026
+
+| Scenario | Evidence |
+| --- | --- |
+| Search ordering, exact snapshot identity and scope | PASS, isolated Go logic with stub data models |
+| Search cancellation, blank query and result limit | PASS, isolated Go logic with stub lookup |
+| Protection state precedence (11 subtests) | PASS, isolated Go logic |
+| Maintenance does not hide failed backup; success without ID is uncertain | PASS, isolated Go logic |
+| Direct search before snapshot listing and busy state | Fyne regression added, not executed |
+| Real file search and byte-exact selected-version restoration | Native/integrated test pending |
+
+Four tested file blobs verified against GitHub; no native build or restic integration claim.
