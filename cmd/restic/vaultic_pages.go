@@ -166,6 +166,8 @@ func vaulticBackupPage(p vaulticBackupParts, automationContent fyne.CanvasObject
 
 type vaulticSnapshotParts struct {
 	Refresh                fyne.CanvasObject
+	Search, SearchCount    fyne.CanvasObject
+	RepositoryContext      fyne.CanvasObject
 	Details                fyne.CanvasObject // scrollable details text
 	DetailsButton, Compare fyne.CanvasObject
 	Explorer, Restore      fyne.CanvasObject
@@ -173,12 +175,20 @@ type vaulticSnapshotParts struct {
 }
 
 func vaulticSnapshotPage(p vaulticSnapshotParts) fyne.CanvasObject {
+	top := container.NewVBox(vaulticPageHeading(vaulticT("Restauration"), vaulticT("Parcourez les versions par date, comparez les changements et restaurez vos fichiers.")))
+	if p.RepositoryContext != nil {
+		top.Add(p.RepositoryContext)
+	}
+	top.Add(p.Refresh)
+	if p.Search != nil {
+		top.Add(p.Search)
+	}
+	if p.SearchCount != nil {
+		top.Add(p.SearchCount)
+	}
+	top.Add(vaulticCaption(vaulticT("Chronologie des instantanés")))
 	return container.NewBorder(
-		container.NewPadded(container.NewVBox(
-			vaulticPageHeading(vaulticT("Restauration"), vaulticT("Parcourez les versions par date, comparez les changements et restaurez vos fichiers.")),
-			vaulticCaption(vaulticT("Chronologie des instantanés")),
-			p.Refresh,
-		)),
+		container.NewPadded(top),
 		container.NewPadded(vaulticSurface(container.NewVBox(
 			p.Details,
 			p.Explorer,

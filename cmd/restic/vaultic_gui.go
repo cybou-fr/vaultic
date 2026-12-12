@@ -408,6 +408,7 @@ func vaulticMain(startHidden bool) {
 	startBackup.Importance = widget.HighImportance
 	setupButton := widget.NewButtonWithIcon(vaulticT("Configurer le dépôt"), theme.SettingsIcon(), nil)
 	overviewHint := vaulticWrappedLabel("")
+	restoreRepository := vaulticWrappedLabel("")
 	protectionRows := container.NewVBox()
 	protectionWarning := vaulticWrappedLabel("")
 	protectionWarning.Importance = widget.WarningImportance
@@ -481,6 +482,11 @@ func vaulticMain(startHidden bool) {
 			hint += "\n" + vaulticT("Dépôt actif") + " : " + vaulticSafeLocation(repo)
 		}
 		overviewHint.SetText(hint)
+		target := vaulticT("Aucun dépôt sélectionné")
+		if repos.Active() != "" {
+			target = vaulticSafeLocation(repos.Active())
+		}
+		restoreRepository.SetText(vaulticT("Dépôt actif") + " : " + target)
 		refreshProtection()
 		vaulticSetButtonEnabled(startBackup, !busy.Load())
 		if action == vaulticOverviewSetup || action == vaulticOverviewPassword {
@@ -609,6 +615,7 @@ func vaulticMain(startHidden bool) {
 	}, automationUI.Content)
 	snapshotPage := vaulticSnapshotPage(vaulticSnapshotParts{
 		Refresh: snapshots.Refresh, Details: snapshots.DetailsScroll,
+		Search: snapshots.Search, SearchCount: snapshots.SearchCount, RepositoryContext: restoreRepository,
 		DetailsButton: snapshots.DetailsButton, Compare: snapshots.Compare,
 		Explorer: snapshots.Explorer, Restore: snapshots.Restore,
 		List: snapshots.list, Empty: snapshots.Empty,

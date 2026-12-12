@@ -93,3 +93,33 @@ func TestVaulticRestoreConfirmationStaysBoundToRepository(t *testing.T) {
 		t.Fatal("changed or missing repository must be rejected")
 	}
 }
+
+func TestVaulticSnapshotSearchUsesMetadataAndClearsSelection(t *testing.T) {
+	c, _ := newSnapshotsFixture(t)
+	c.setList(sampleSnapshots())
+	c.list.Select(0)
+	c.Search.SetText("photos PC")
+	if len(c.visible) != 1 || c.visible[0].ID != "aaaa1111aaaa1111" || c.Count() != 2 {
+		t.Fatalf("wrong filtered list: %+v", c.visible)
+	}
+	if _, ok := c.Selected(); ok {
+		t.Fatal("filter must invalidate previous selection")
+	}
+	c.list.Select(0)
+	if sn, ok := c.Selected(); !ok || sn.ID != "aaaa1111aaaa1111" {
+		t.Fatalf("filtered index selected the wrong snapshot: %+v", sn)
+	}
+	c.Search.SetText("not-found")
+	c.UpdateState(false)
+	if !c.Empty.Visible() || !c.Restore.Disabled() || c.emptyLabel.Text != vaulticT("Aucun instantané ne correspond à la recherche.") {
+		t.Fatal("no-result state is misleading")
+	}
+	c.Search.SetText("BBBB2222")
+	if len(c.visible) != 1 || c.visible[0].ShortID != "bbbb2222" {
+		t.Fatal("case-insensitive ID search failed")
+	}
+	c.Clear()
+	if c.Search.Text != "" || len(c.visible) != 0 {
+		t.Fatal("search must not carry over to another repository")
+	}
+}

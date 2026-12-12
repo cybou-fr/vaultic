@@ -39,7 +39,8 @@ type vaulticSnapshotsHooks struct {
 // the selection, the per-snapshot size cache and the controls of the page.
 type vaulticSnapshotsController struct {
 	hooks     vaulticSnapshotsHooks
-	snapshots []vaulticSnapshot
+	snapshots []vaulticSnapshot // complete loaded list
+	visible   []vaulticSnapshot // filtered list shown to the user
 	metrics   map[string]vaulticSnapshotMetrics
 	selected  int
 	loaded    bool
@@ -52,6 +53,8 @@ type vaulticSnapshotsController struct {
 	DetailsScroll          *container.Scroll
 	CountValue             *canvas.Text
 	RecentValue            *widget.Label
+	Search                 *widget.Entry
+	SearchCount            *widget.Label
 	Refresh, Explorer      *widget.Button
 	DetailsButton, Compare *widget.Button
 	Restore                *widget.Button
@@ -63,21 +66,21 @@ func newVaulticSnapshotsController(hooks vaulticSnapshotsHooks) *vaulticSnapshot
 	c.RecentValue = widget.NewLabel(vaulticT("Aucun instantané consulté"))
 	c.RecentValue.Wrapping = fyne.TextWrapWord
 	c.list = widget.NewList(
-		func() int { return len(c.snapshots) },
+		func() int { return len(c.visible) },
 		vaulticTimelineTemplate,
 		func(id widget.ListItemID, obj fyne.CanvasObject) {
-			if id < 0 || id >= len(c.snapshots) {
+			if id < 0 || id >= len(c.visible) {
 				return
 			}
 			var previous *vaulticSnapshot
 			if id > 0 {
-				previous = &c.snapshots[id-1]
+				previous = &c.visible[id-1]
 			}
 			var metrics *vaulticSnapshotMetrics
-			if saved, ok := c.metrics[c.snapshots[id].ID]; ok {
+			if saved, ok := c.metrics[c.visible[id].ID]; ok {
 				metrics = &saved
 			}
-			vaulticUpdateTimelineRow(obj, c.snapshots[id], previous, metrics)
+			vaulticUpdateTimelineRow(obj, c.visible[id], previous, metrics)
 		},
 	)
 	c.emptyLabel = vaulticWrappedLabel(vaulticT("Actualisez l’historique pour afficher les instantanés du dépôt."))
@@ -86,9 +89,9 @@ func newVaulticSnapshotsController(hooks vaulticSnapshotsHooks) *vaulticSnapshot
 	c.DetailsScroll = container.NewVScroll(c.details)
 	c.DetailsScroll.SetMinSize(fyne.NewSize(0, 64))
 	c.list.OnSelected = func(id widget.ListItemID) {
-		if id >= 0 && id < len(c.snapshots) {
+		if id >= 0 && id < len(c.visible) {
 			c.selected = id
-			c.showDetails(c.snapshots[id])
+			c.showDetails(c.visible[id])
 		}
 		hooks.UpdateActions()
 	}
@@ -99,6 +102,10 @@ func newVaulticSnapshotsController(hooks vaulticSnapshotsHooks) *vaulticSnapshot
 			hooks.UpdateActions()
 		}
 	}
+	c.Search = widget.NewEntry()
+	c.Search.SetPlaceHolder(vaulticT("Rechercher par date, machine, source ou identifiant"))
+	c.SearchCount = vaulticWrappedLabel("")
+	c.Search.OnChanged = func(string) { c.applySearch() }
 	c.Refresh = widget.NewButton(vaulticT("Actualiser les instantanés"), c.reload)
 	c.Explorer = widget.NewButton(vaulticT("Parcourir les fichiers…"), c.browse)
 	c.DetailsButton = widget.NewButtonWithIcon(vaulticT("Taille et fichiers…"), theme.InfoIcon(), c.measure)
@@ -144,10 +151,10 @@ func (c *vaulticSnapshotsController) Count() int { return len(c.snapshots) }
 
 // Selected returns the selected snapshot.
 func (c *vaulticSnapshotsController) Selected() (vaulticSnapshot, bool) {
-	if c.selected < 0 || c.selected >= len(c.snapshots) {
+	if c.selected < 0 || c.selected >= len(c.visible) {
 		return vaulticSnapshot{}, false
 	}
-	return c.snapshots[c.selected], true
+	return c.visible[c.selected], true
 }
 
 func (c *vaulticSnapshotsController) resetSelection() {
@@ -159,8 +166,10 @@ func (c *vaulticSnapshotsController) resetSelection() {
 
 // Clear forgets the loaded snapshots, for example after switching repository.
 func (c *vaulticSnapshotsController) Clear() {
-	c.snapshots = nil
+	c.snapshots, c.visible = nil, nil
 	c.loaded = false
+	c.Search.SetText("")
+	c.SearchCount.SetText("")
 	c.resetSelection()
 	c.list.Refresh()
 	c.CountValue.Text = "—"
@@ -171,28 +180,71 @@ func (c *vaulticSnapshotsController) Clear() {
 
 // UpdateState enables the controls for the current application state.
 func (c *vaulticSnapshotsController) UpdateState(busy bool) {
-	if len(c.snapshots) == 0 {
+	if len(c.visible) == 0 {
 		c.Empty.Show()
 	} else {
 		c.Empty.Hide()
 	}
-	if c.loaded {
+	if c.loaded && len(c.snapshots) > 0 && len(c.visible) == 0 {
+		c.emptyLabel.SetText(vaulticT("Aucun instantané ne correspond à la recherche."))
+	} else if c.loaded {
 		c.emptyLabel.SetText(vaulticT("Ce dépôt ne contient aucun instantané."))
 	} else {
 		c.emptyLabel.SetText(vaulticT("Actualisez l’historique pour afficher les instantanés du dépôt."))
 	}
-	canUse := !busy && c.selected >= 0
+	if !busy && c.loaded {
+		c.Search.Enable()
+	} else {
+		c.Search.Disable()
+	}
+	canUse := !busy && c.selected >= 0 && c.selected < len(c.visible)
 	vaulticSetButtonEnabled(c.Explorer, canUse)
 	vaulticSetButtonEnabled(c.Restore, canUse)
 	vaulticSetButtonEnabled(c.DetailsButton, canUse)
 	vaulticSetButtonEnabled(c.Compare, canUse && len(c.snapshots) > 1)
 }
 
+// Search only the loaded snapshot metadata; this never reads the repository.
+func vaulticFilterSnapshots(list []vaulticSnapshot, query string) []vaulticSnapshot {
+	terms := strings.Fields(strings.ToLower(query))
+	if len(terms) == 0 {
+		return list
+	}
+	out := make([]vaulticSnapshot, 0)
+	for _, sn := range list {
+		fields := []string{sn.ID, sn.ShortID, sn.Hostname, sn.Time.Local().Format("2006-01-02 02/01/2006 15:04")}
+		fields = append(fields, sn.Paths...)
+		haystack := strings.ToLower(strings.Join(fields, " "))
+		match := true
+		for _, term := range terms {
+			if !strings.Contains(haystack, term) {
+				match = false
+				break
+			}
+		}
+		if match {
+			out = append(out, sn)
+		}
+	}
+	return out
+}
+
+func (c *vaulticSnapshotsController) applySearch() {
+	c.visible = vaulticFilterSnapshots(c.snapshots, c.Search.Text)
+	if c.loaded {
+		c.SearchCount.SetText(fmt.Sprintf(vaulticT("%d sur %d instantané(s)"), len(c.visible), len(c.snapshots)))
+	} else {
+		c.SearchCount.SetText("")
+	}
+	// A filtered index must never retain the identity of a previous row.
+	c.resetSelection()
+	c.list.Refresh()
+}
+
 func (c *vaulticSnapshotsController) setList(list []vaulticSnapshot) {
 	c.snapshots = list
 	c.loaded = true
-	c.resetSelection()
-	c.list.Refresh()
+	c.applySearch()
 	c.CountValue.Text = fmt.Sprintf("%d", len(list))
 	c.CountValue.Refresh()
 	if latest, ok := vaulticLatestSnapshotTime(list); ok {
