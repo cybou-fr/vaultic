@@ -238,6 +238,17 @@ func vaulticMain(startHidden bool) {
 	if err := historyStore.Load(); err != nil {
 		appendLog(err.Error())
 	}
+	refreshRecentBackup := func() {
+		if profiles == nil || repos == nil {
+			return
+		}
+		profile := profiles.Current().Name
+		if record, ok := historyStore.LastSuccessForRepository(profile, repos.Active()); ok {
+			recentRunValue.SetText(profile + " · " + vaulticFormatMoment(record.Ended, time.Local))
+		} else {
+			recentRunValue.SetText(profile + " · " + vaulticT("Aucune sauvegarde réussie enregistrée."))
+		}
+	}
 	var backup *vaulticBackupController
 	var automationUI *vaulticAutomationUI
 	var notifyPrefs atomic.Pointer[vaulticNotifyPrefs]
@@ -294,7 +305,7 @@ func vaulticMain(startHidden bool) {
 		SetBusy:       setBusy,
 		CloseNow:      closeWindow,
 		CloudAuth:     func(repo string) vaulticCloudAuth { return repos.Sessions.get(repo) },
-		Completed:     recentRunValue.SetText,
+		Completed:     func(string) { refreshRecentBackup() },
 		RefreshLayout: func() { windowContent.Refresh() },
 	})
 	run := func(title string, fn func(context.Context, global.Options) error) {
@@ -337,6 +348,7 @@ func vaulticMain(startHidden bool) {
 			if err := historyStore.RenameProfile(oldName, newName); err != nil {
 				appendLog(vaulticT("Historique : ") + err.Error())
 			}
+			refreshRecentBackup()
 			if automationUI != nil {
 				automationUI.Refresh()
 			}
@@ -362,7 +374,7 @@ func vaulticMain(startHidden bool) {
 		SetBusy:       setBusy,
 		Log:           appendLog,
 		CloseNow:      closeWindow,
-		Completed:     recentRunValue.SetText,
+		Completed:     func(string) { refreshRecentBackup() },
 		UpdateActions: func() { updateActions() },
 		RefreshAutomation: func() {
 			if automationUI != nil {
@@ -386,6 +398,7 @@ func vaulticMain(startHidden bool) {
 
 	actionButtons = []*widget.Button{repos.Verify, repos.EditAuth, repos.ClearAuth, profiles.AddFolder, profiles.AddFile, snapshots.Refresh, maintenance.Check, maintenance.Analyze, profiles.New, profiles.Rename, profiles.Duplicate, profiles.Delete, profiles.Exclusions, profiles.Preview}
 	updateActions = func() {
+		refreshRecentBackup()
 		if len(profiles.Sources()) == 0 {
 			profiles.Empty.Show()
 		} else {
@@ -548,6 +561,7 @@ func vaulticMain(startHidden bool) {
 	repos.Refresh()
 	repos.LoadRemembered()
 	profiles.Refresh()
+	refreshRecentBackup()
 	w.SetContent(windowContent)
 	windowShown := false
 	reveal := func() {

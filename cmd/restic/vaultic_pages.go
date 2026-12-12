@@ -50,7 +50,7 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 		),
 		container.NewGridWithColumns(2,
 			vaulticStatCard(vaulticT("DÉPÔT ACTIF"), p.Repository),
-			vaulticStatCard(vaulticT("DERNIÈRE OPÉRATION RÉUSSIE"), p.RecentRun),
+			vaulticStatCard(vaulticT("DERNIÈRE SAUVEGARDE RÉUSSIE"), p.RecentRun),
 		),
 	)
 	return container.NewVScroll(container.NewPadded(container.NewVBox(

@@ -271,7 +271,7 @@ func (h *vaulticHistoryStore) saveLocked() error {
 }
 
 // Append adds a record, trims the history to its limit and saves atomically.
-// The in-memory history is updated even when saving fails.
+// A failed write leaves the previous in-memory history intact.
 func (h *vaulticHistoryStore) Append(r vaulticRunRecord) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -280,11 +280,14 @@ func (h *vaulticHistoryStore) Append(r vaulticRunRecord) error {
 		return h.loadBlock
 	}
 	r.Summary = vaulticSanitizeSummary(r.Summary, nil)
+	previous := h.records
+	h.records = append([]vaulticRunRecord(nil), previous...)
 	h.records = append(h.records, r)
 	if len(h.records) > h.limit {
-		h.records = append([]vaulticRunRecord(nil), h.records[len(h.records)-h.limit:]...)
+		h.records = h.records[len(h.records)-h.limit:]
 	}
 	if err := h.saveLocked(); err != nil {
+		h.records = previous
 		return err
 	}
 	return loadErr
@@ -305,13 +308,19 @@ func (h *vaulticHistoryStore) Recent(profile string, n int) []vaulticRunRecord {
 	return out
 }
 
+// vaulticConfirmedBackup excludes maintenance records and unconfirmed snapshots.
+// Older history may not contain a trigger, but must contain a snapshot ID.
+func vaulticConfirmedBackup(r vaulticRunRecord) bool {
+	return r.Status == vaulticStatusSuccess && r.Trigger != vaulticTriggerRetention && r.SnapshotID != ""
+}
+
 // LastSuccess returns the latest confirmed backup of a profile.
 func (h *vaulticHistoryStore) LastSuccess(profile string) (vaulticRunRecord, bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	_ = h.load()
 	for i := len(h.records) - 1; i >= 0; i-- {
-		if h.records[i].Profile == profile && h.records[i].Status == vaulticStatusSuccess {
+		if h.records[i].Profile == profile && vaulticConfirmedBackup(h.records[i]) {
 			return h.records[i], true
 		}
 	}
@@ -333,17 +342,24 @@ func (h *vaulticHistoryStore) RenameProfile(oldName, newName string) error {
 	if err := h.load(); err != nil {
 		return err
 	}
+	previous := h.records
+	next := append([]vaulticRunRecord(nil), previous...)
 	changed := false
-	for i := range h.records {
-		if h.records[i].Profile == oldName {
-			h.records[i].Profile = newName
+	for i := range next {
+		if next[i].Profile == oldName {
+			next[i].Profile = newName
 			changed = true
 		}
 	}
 	if !changed {
 		return nil
 	}
-	return h.saveLocked()
+	h.records = next
+	if err := h.saveLocked(); err != nil {
+		h.records = previous
+		return err
+	}
+	return nil
 }
 
 // LastSuccessForRepository only treats backups in the requested repository as
@@ -359,7 +375,7 @@ func (h *vaulticHistoryStore) LastSuccessForRepository(profile, repository strin
 	_ = h.load()
 	for i := len(h.records) - 1; i >= 0; i-- {
 		r := h.records[i]
-		if r.Profile == profile && r.Repository == wanted && r.Status == vaulticStatusSuccess {
+		if r.Profile == profile && r.Repository == wanted && vaulticConfirmedBackup(r) {
 			return r, true
 		}
 	}

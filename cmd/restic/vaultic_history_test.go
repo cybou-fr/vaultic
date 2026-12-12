@@ -274,3 +274,66 @@ func TestVaulticNotificationPreferencesPersistWithoutSecrets(t *testing.T) {
 		t.Fatalf("duplicate inherited the schedule: %v %+v", err, dup[1].Schedule)
 	}
 }
+
+func TestVaulticHistoryMaintenanceIsNotBackupEvidence(t *testing.T) {
+	h := newVaulticHistoryStore(filepath.Join(t.TempDir(), "history.json"))
+	backup := sampleRecord(1, vaulticStatusSuccess)
+	backup.SnapshotID = "abcdef0123456789"
+	maintenance := sampleRecord(2, vaulticStatusSuccess)
+	maintenance.Trigger = vaulticTriggerRetention
+	unconfirmed := sampleRecord(3, vaulticStatusSuccess)
+	for _, r := range []vaulticRunRecord{maintenance, unconfirmed} {
+		if err := h.Append(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, ok := h.LastSuccess(backup.Profile); ok {
+		t.Fatal("maintenance or unconfirmed work must not count as a backup")
+	}
+	if _, ok := h.LastSuccessForRepository(backup.Profile, backup.Repository); ok {
+		t.Fatal("repository has no confirmed backup")
+	}
+	if err := h.Append(backup); err != nil {
+		t.Fatal(err)
+	}
+	maintenance.ID = "later-maintenance"
+	if err := h.Append(maintenance); err != nil {
+		t.Fatal(err)
+	}
+	for _, lookup := range []func() (vaulticRunRecord, bool){
+		func() (vaulticRunRecord, bool) { return h.LastSuccess(backup.Profile) },
+		func() (vaulticRunRecord, bool) { return h.LastSuccessForRepository(backup.Profile, backup.Repository) },
+	} {
+		if got, ok := lookup(); !ok || got.ID != backup.ID {
+			t.Fatalf("maintenance replaced the last backup: %+v", got)
+		}
+	}
+}
+
+func TestVaulticHistoryAppendAndRenameRollbackOnWriteFailure(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "history.json")
+	h := newVaulticHistoryStore(path)
+	h.limit = 1
+	original := sampleRecord(1, vaulticStatusSuccess)
+	if err := h.Append(original); err != nil {
+		t.Fatal(err)
+	}
+	blocked := filepath.Join(dir, "blocked")
+	if err := os.Mkdir(blocked, 0700); err != nil {
+		t.Fatal(err)
+	}
+	h.path = blocked
+	if err := h.Append(sampleRecord(2, vaulticStatusFailure)); err == nil {
+		t.Fatal("expected append failure")
+	}
+	if err := h.RenameProfile(original.Profile, "Renamed"); err == nil {
+		t.Fatal("expected rename failure")
+	}
+	for _, store := range []*vaulticHistoryStore{h, newVaulticHistoryStore(path)} {
+		got := store.Recent("", 5)
+		if len(got) != 1 || got[0].ID != original.ID || got[0].Profile != original.Profile {
+			t.Fatalf("failed write changed history: %+v", got)
+		}
+	}
+}

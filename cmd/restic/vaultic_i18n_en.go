@@ -261,7 +261,7 @@ var vaulticEnglish = map[string]string{
 	"Créer un dépôt":                                          "Create a repository",
 	"Créer un nouveau dépôt":                                  "Create a new repository",
 	"Créé par restic s'il n'existe pas.":                      "Created by restic if it does not exist.",
-	"DERNIÈRE OPÉRATION RÉUSSIE":                              "LAST SUCCESSFUL OPERATION",
+	"DERNIÈRE SAUVEGARDE RÉUSSIE":                             "LAST SUCCESSFUL BACKUP",
 	"Dernier instantané : ":                                   "Latest snapshot:",
 	"Dernier rapport…":                                        "Last report…",
 	"Dernier relevé : %d fichier(s), %s":                      "Last reading: %d file(s), %s",
