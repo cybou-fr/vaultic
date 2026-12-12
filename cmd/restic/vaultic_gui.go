@@ -438,11 +438,24 @@ func vaulticMain(startHidden bool) {
 		} else {
 			protectionWarning.Hide()
 		}
-		rows := make([]string, 0, len(saved.Profiles)*2)
+		rows := make([]string, 0, len(saved.Profiles)*3)
+		activeRun, running := backup.Coord.Active()
 		for _, profile := range saved.Profiles {
 			h.Profile = func() vaulticBackupProfile { return profile }
 			sum := vaulticSummarize(h)
-			attempt := vaulticOverviewLastAttempt(historyStore.RecentForRepository(profile.Name, sum.Repository, vaulticHistoryLimit), h.Location())
+			records := historyStore.RecentForRepository(profile.Name, sum.Repository, vaulticHistoryLimit)
+			attempt := vaulticOverviewLastAttempt(records, h.Location())
+			last, hasLast := historyStore.LastSuccessForRepository(profile.Name, sum.Repository)
+			stale := false
+			if profile.Schedule != nil {
+				stale = vaulticCheckStale(*profile.Schedule, last.Ended, h.Now()).Stale
+			}
+			state := vaulticProtectionFor(vaulticProtectionFacts{
+				HasSources: len(profile.Sources) > 0, HasRepository: sum.Repository != "",
+				Running: running && activeRun.Job.Profile == profile.Name && activeRun.Job.Repository == sum.Repository,
+				Waiting: backup.Coord.Overdue(profile.Name), Stale: stale,
+				PersistenceProblem: problem != "", Latest: vaulticLatestBackupStatus(records), HasRecordedBackup: hasLast,
+			})
 			targetLabel := vaulticT("Dépôt actif")
 			if profile.Schedule != nil {
 				targetLabel = vaulticT("Dépôt de destination")
@@ -455,7 +468,7 @@ func vaulticMain(startHidden bool) {
 			if sum.Warning != "" && problem == "" {
 				body += "\n" + sum.Warning
 			}
-			rows = append(rows, profile.Name, body)
+			rows = append(rows, profile.Name, state.label(), body)
 		}
 		isBusy := busy.Load()
 		if strings.Join(rows, "\x00") == strings.Join(previousProtection, "\x00") && isBusy == previousProtectionBusy {
@@ -463,8 +476,8 @@ func vaulticMain(startHidden bool) {
 		}
 		previousProtection = rows
 		previousProtectionBusy = isBusy
-		cards := make([]fyne.CanvasObject, 0, len(rows)/2)
-		for j := 0; j < len(rows); j += 2 {
+		cards := make([]fyne.CanvasObject, 0, len(rows)/3)
+		for j := 0; j < len(rows); j += 3 {
 			name := rows[j]
 			title := vaulticWrappedLabel(name)
 			title.TextStyle = fyne.TextStyle{Bold: true}
@@ -475,7 +488,9 @@ func vaulticMain(startHidden bool) {
 			})
 			open.Importance = widget.LowImportance
 			vaulticSetButtonEnabled(open, !isBusy)
-			cards = append(cards, vaulticSurfaceRaised(container.NewVBox(title, vaulticWrappedLabel(rows[j+1]), open)))
+			stateLabel := vaulticWrappedLabel(rows[j+1])
+			stateLabel.TextStyle = fyne.TextStyle{Bold: true}
+			cards = append(cards, vaulticSurfaceRaised(container.NewVBox(title, stateLabel, vaulticWrappedLabel(rows[j+2]), open)))
 		}
 		protectionRows.Objects = cards
 		protectionRows.Refresh()

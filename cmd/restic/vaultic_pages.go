@@ -72,7 +72,7 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 	if p.Protection != nil {
 		content.Add(vaulticSurface(container.NewVBox(
 			vaulticHeading(vaulticT("Protection par profil"), 19),
-			vaulticWrappedLabel(vaulticT("Les résultats enregistrés ne prouvent pas qu'une restauration a été vérifiée.")),
+			vaulticWrappedLabel(vaulticT("Historique local : les résultats enregistrés ne prouvent ni la présence actuelle des instantanés ni une restauration vérifiée.")),
 			p.Protection,
 		)))
 	}

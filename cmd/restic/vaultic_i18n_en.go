@@ -3,6 +3,15 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Configuration à compléter": "Setup incomplete",
+	"Sauvegarde en cours": "Backup in progress",
+	"En attente du dépôt ou du mot de passe": "Waiting for repository or password",
+	"Résultat incertain": "Uncertain outcome",
+	"Dernière tentative non réussie": "Last attempt unsuccessful",
+	"Dernière tentative annulée": "Last attempt cancelled",
+	"Sauvegarde réussie enregistrée": "Recorded successful backup",
+	"Aucune preuve de sauvegarde": "No backup evidence",
+	"Historique local : les résultats enregistrés ne prouvent ni la présence actuelle des instantanés ni une restauration vérifiée.": "Local history: recorded results prove neither current snapshot availability nor a verified restore.",
 	"Nom ou chemin du fichier": "File name or path",
 	"Recherche dans les %d instantanés les plus récents chargés, sur %d. Maximum %d résultats. La recherche peut être annulée.": "Search the %d newest loaded snapshots out of %d. At most %d results. Search can be cancelled.",
 	"Retrouver un fichier": "Find a file",
@@ -45,7 +54,6 @@ var vaulticEnglish = map[string]string{
 	"Dernière tentative": "Last attempt",
 	"Protection de vos données": "Protect your data",
 	"Protection par profil": "Protection by profile",
-	"Les résultats enregistrés ne prouvent pas qu'une restauration a été vérifiée.": "Recorded backup results do not prove that a restore has been verified.",
 	"\n\nLe dossier doit être vide. Aucun fichier existant ne sera écrasé.": "\n\nThe folder must be empty. Existing files will not be overwritten.",
 	"\n%d modification(s) détectée(s).\n":                                   "\n%d change(s) detected.\n",
 	"\nAperçu indicatif : un dossier exclu compte pour une correspondance, pas pour tous ses fichiers. Les règles de ré-inclusion (!), les permissions et les changements de fichiers peuvent modifier le résultat réel.": "\nIndicative preview: an excluded folder counts as one match, not for all of its files. Re-inclusion rules (!), permissions and file changes can alter the actual result.",
