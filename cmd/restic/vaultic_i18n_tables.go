@@ -62,7 +62,7 @@ func vaulticLocalizeTables() {
 	vaulticDiffRemoved = vaulticT("Supprimés")
 	vaulticNoStorageAnalysis = vaulticT("Aucune analyse effectuée pour ce dépôt.")
 	vaulticNoSnapshotSelected = vaulticT("Sélectionnez un instantané pour le parcourir ou le restaurer.")
-	vaulticNavLabels = []string{vaulticT("Vue d'ensemble"), vaulticT("Sauvegarde"), vaulticT("Instantanés"), vaulticT("Stockage"),
+	vaulticNavLabels = []string{vaulticT("Vue d'ensemble"), vaulticT("Sauvegarde"), vaulticT("Restaurer"), vaulticT("Stockage"),
 		vaulticT("Intégrité"), vaulticT("Activité"), vaulticT("Dépôts"), vaulticT("Paramètres")}
 	for i, source := range vaulticBackendCatalogSource {
 		vaulticBackendCatalog[i] = vaulticBackendInfo{

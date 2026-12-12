@@ -1,5 +1,7 @@
 package main
 
+import "time"
+
 type vaulticOverviewAction int
 
 const (
@@ -34,4 +36,26 @@ func (action vaulticOverviewAction) presentation() (label, hint string) {
 	default:
 		return vaulticT("Sauvegarder maintenant"), vaulticT("Lancez une sauvegarde du profil sélectionné vers le dépôt actif.")
 	}
+}
+
+// vaulticOverviewLastAttempt reports backup history, not maintenance activity.
+func vaulticOverviewLastAttempt(records []vaulticRunRecord, loc *time.Location) string {
+	for _, record := range records {
+		if record.Trigger == vaulticTriggerRetention {
+			continue
+		}
+		status := record.Status
+		if status == vaulticStatusSuccess && !vaulticConfirmedBackup(record) {
+			status = ""
+		}
+		at := record.Ended
+		if at.IsZero() {
+			at = record.Started
+		}
+		if at.IsZero() {
+			return vaulticStatusLabel(status)
+		}
+		return vaulticStatusLabel(status) + " · " + vaulticFormatMoment(at, loc)
+	}
+	return vaulticT("Aucune exécution enregistrée pour ce profil.")
 }

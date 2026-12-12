@@ -3,6 +3,10 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Dernière tentative": "Last attempt",
+	"Protection de vos données": "Protect your data",
+	"Protection par profil": "Protection by profile",
+	"Les résultats enregistrés ne prouvent pas qu'une restauration a été vérifiée.": "Recorded backup results do not prove that a restore has been verified.",
 	"\n\nLe dossier doit être vide. Aucun fichier existant ne sera écrasé.": "\n\nThe folder must be empty. Existing files will not be overwritten.",
 	"\n%d modification(s) détectée(s).\n":                                   "\n%d change(s) detected.\n",
 	"\nAperçu indicatif : un dossier exclu compte pour une correspondance, pas pour tous ses fichiers. Les règles de ré-inclusion (!), les permissions et les changements de fichiers peuvent modifier le résultat réel.": "\nIndicative preview: an excluded folder counts as one match, not for all of its files. Re-inclusion rules (!), permissions and file changes can alter the actual result.",

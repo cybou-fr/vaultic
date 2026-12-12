@@ -251,6 +251,7 @@ func vaulticMain(startHidden bool) {
 	}
 	var backup *vaulticBackupController
 	var automationUI *vaulticAutomationUI
+	var refreshProtection func()
 	var notifyPrefs atomic.Pointer[vaulticNotifyPrefs]
 	{
 		prefs := vaulticDefaultNotifyPrefs()
@@ -352,6 +353,9 @@ func vaulticMain(startHidden bool) {
 			if automationUI != nil {
 				automationUI.Refresh()
 			}
+			if refreshProtection != nil {
+				refreshProtection()
+			}
 		},
 		RunWithDepot: func(title string, fn func(context.Context, global.Options) error, done func() error) {
 			runner.Run(title, repos.Active(), repos.Password.Text, vaulticRunOptions{}, fn, done)
@@ -380,6 +384,9 @@ func vaulticMain(startHidden bool) {
 			if automationUI != nil {
 				automationUI.Refresh()
 			}
+			if refreshProtection != nil {
+				refreshProtection()
+			}
 		},
 	})
 	backup.StartScheduler()
@@ -401,6 +408,55 @@ func vaulticMain(startHidden bool) {
 	startBackup.Importance = widget.HighImportance
 	setupButton := widget.NewButtonWithIcon(vaulticT("Configurer le dépôt"), theme.SettingsIcon(), nil)
 	overviewHint := vaulticWrappedLabel("")
+	protectionRows := container.NewVBox()
+	protectionWarning := vaulticWrappedLabel("")
+	protectionWarning.Importance = widget.WarningImportance
+	protectionWarning.Hide()
+	var previousProtection []string
+	refreshProtection = func() {
+		if automationUI == nil {
+			return
+		}
+		h := automationUI.hooks
+		problem := backup.Coord.PersistenceProblem()
+		if problem != "" {
+			protectionWarning.SetText(vaulticT("Attention : historique ou planification non enregistré(e)."))
+			protectionWarning.Show()
+		} else {
+			protectionWarning.Hide()
+		}
+		rows := make([]string, 0, len(saved.Profiles)*2)
+		for _, profile := range saved.Profiles {
+			h.Profile = func() vaulticBackupProfile { return profile }
+			sum := vaulticSummarize(h)
+			attempt := vaulticOverviewLastAttempt(historyStore.RecentForRepository(profile.Name, sum.Repository, vaulticHistoryLimit), h.Location())
+			targetLabel := vaulticT("Dépôt actif")
+			if profile.Schedule != nil {
+				targetLabel = vaulticT("Dépôt de destination")
+			}
+			body := targetLabel + " : " + sum.Target +
+				"\n" + vaulticT("Dernière sauvegarde réussie") + " : " + sum.LastSuccess +
+				"\n" + vaulticT("Dernière tentative") + " : " + attempt +
+				"\n" + vaulticT("Fréquence") + " : " + sum.Schedule +
+				"\n" + vaulticT("Prochaine exécution") + " : " + sum.Next
+			if sum.Warning != "" && problem == "" {
+				body += "\n" + sum.Warning
+			}
+			rows = append(rows, profile.Name, body)
+		}
+		if strings.Join(rows, "\x00") == strings.Join(previousProtection, "\x00") {
+			return
+		}
+		previousProtection = rows
+		cards := make([]fyne.CanvasObject, 0, len(rows)/2)
+		for j := 0; j < len(rows); j += 2 {
+			title := vaulticWrappedLabel(rows[j])
+			title.TextStyle = fyne.TextStyle{Bold: true}
+			cards = append(cards, vaulticSurfaceRaised(container.NewVBox(title, vaulticWrappedLabel(rows[j+1]))))
+		}
+		protectionRows.Objects = cards
+		protectionRows.Refresh()
+	}
 	overviewAction := func() vaulticOverviewAction {
 		return vaulticNextOverviewAction(repos.Active() != "", len(profiles.Sources()) > 0, repos.Password.Text != "")
 	}
@@ -409,6 +465,7 @@ func vaulticMain(startHidden bool) {
 		label, hint := action.presentation()
 		startBackup.SetText(label)
 		overviewHint.SetText(hint)
+		refreshProtection()
 		vaulticSetButtonEnabled(startBackup, !busy.Load())
 		if action == vaulticOverviewSetup || action == vaulticOverviewPassword {
 			setupButton.Hide()
@@ -448,7 +505,7 @@ func vaulticMain(startHidden bool) {
 		SourceCount: profiles.CountValue, SnapshotCount: snapshots.CountValue, Repository: repos.Value,
 		RecentRun: recentRunValue, RecentSnapshot: snapshots.RecentValue,
 		StartBackup: startBackup, Setup: setupButton, ViewSnapshots: viewSnapshots, ViewStorage: viewStorage,
-		NextStep: overviewHint,
+		NextStep: overviewHint, Protection: protectionRows, ProtectionWarning: protectionWarning,
 	})
 	repositoriesPage := vaulticRepositoriesPage(vaulticRepositoriesParts{
 		SavedList: repos.ListBox, ActiveRepository: repos.Value, Password: repos.Password,
@@ -483,6 +540,9 @@ func vaulticMain(startHidden bool) {
 				appendLog(vaulticT("Erreur d'enregistrement des préférences : ") + err.Error())
 			}
 			appendLog(map[bool]string{true: vaulticT("Planification mise en pause."), false: vaulticT("Planification reprise.")}[paused])
+			if refreshProtection != nil {
+				refreshProtection()
+			}
 		},
 		Notify: func() vaulticNotifyPrefs { return *notifyPrefs.Load() },
 		SetNotify: func(prefs vaulticNotifyPrefs) {

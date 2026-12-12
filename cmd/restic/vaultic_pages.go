@@ -34,6 +34,8 @@ type vaulticOverviewParts struct {
 	RecentRun                  fyne.CanvasObject
 	RecentSnapshot             fyne.CanvasObject
 	NextStep                   fyne.CanvasObject
+	Protection                 fyne.CanvasObject
+	ProtectionWarning          fyne.CanvasObject
 	StartBackup, Setup         *widget.Button
 	ViewSnapshots, ViewStorage *widget.Button
 }
@@ -41,6 +43,7 @@ type vaulticOverviewParts struct {
 func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 	snapshotOverview := vaulticSurface(container.NewVBox(
 		vaulticHeading(vaulticT("Dernière activité"), 19),
+		vaulticCaption(vaulticT("Instantanés")),
 		p.RecentSnapshot,
 		p.ViewSnapshots,
 	))
@@ -58,10 +61,24 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 		vaulticHeading(vaulticT("Prochaine étape"), 19),
 		p.NextStep, p.StartBackup,
 	))
-	return container.NewVScroll(container.NewPadded(container.NewVBox(
-		vaulticHeading(vaulticT("Vue d’ensemble"), 26),
-		nextStep, statGrid, container.NewGridWithColumns(2, p.Setup, p.ViewStorage), snapshotOverview,
-	)))
+	content := container.NewVBox(
+		vaulticPageHeading(vaulticT("Vue d’ensemble"), vaulticT("Protection de vos données")),
+		nextStep, snapshotOverview,
+	)
+	if p.ProtectionWarning != nil {
+		content.Add(p.ProtectionWarning)
+	}
+	if p.Protection != nil {
+		content.Add(vaulticSurface(container.NewVBox(
+			vaulticHeading(vaulticT("Protection par profil"), 19),
+			vaulticWrappedLabel(vaulticT("Les résultats enregistrés ne prouvent pas qu'une restauration a été vérifiée.")),
+			p.Protection,
+		)))
+	}
+	content.Add(statGrid)
+	content.Add(p.Setup)
+	content.Add(p.ViewStorage)
+	return container.NewVScroll(container.NewPadded(content))
 }
 
 type vaulticRepositoriesParts struct {
@@ -248,18 +265,23 @@ type vaulticNavigation struct {
 }
 
 // Rebuilt by vaulticLocalizeTables.
-var vaulticNavLabels = []string{vaulticL("Vue d'ensemble"), vaulticL("Sauvegarde"), vaulticL("Instantanés"), vaulticL("Stockage"), vaulticL("Intégrité"), vaulticL("Activité"), vaulticL("Dépôts"), vaulticL("Paramètres")}
+var vaulticNavLabels = []string{vaulticL("Vue d'ensemble"), vaulticL("Sauvegarde"), vaulticL("Restaurer"), vaulticL("Stockage"), vaulticL("Intégrité"), vaulticL("Activité"), vaulticL("Dépôts"), vaulticL("Paramètres")}
 
 func vaulticNewNavigation(pages []fyne.CanvasObject) *vaulticNavigation {
 	n := &vaulticNavigation{pages: pages, Pages: container.NewStack(pages[0])}
-	icons := []fyne.Resource{theme.HomeIcon(), theme.StorageIcon(), theme.HistoryIcon(), theme.StorageIcon(), theme.ConfirmIcon(), theme.ListIcon(), theme.StorageIcon(), theme.SettingsIcon()}
-	items := make([]fyne.CanvasObject, 0, len(vaulticNavLabels))
-	for i := range vaulticNavLabels {
+	icons := []fyne.Resource{theme.HomeIcon(), theme.MediaPlayIcon(), theme.HistoryIcon(), theme.StorageIcon(), theme.ConfirmIcon(), theme.ListIcon(), theme.StorageIcon(), theme.SettingsIcon()}
+	items := make([]fyne.CanvasObject, 0, len(vaulticNavLabels)+2)
+	n.buttons = make([]*widget.Button, len(vaulticNavLabels))
+	order := []int{vaulticPageOverview, vaulticPageBackup, vaulticPageSnapshots, vaulticPageRepositories, vaulticPageActivity, vaulticPageIntegrity, vaulticPageStorage, vaulticPageSettings}
+	for _, i := range order {
+		if i == vaulticPageIntegrity {
+			items = append(items, widget.NewSeparator(), vaulticWrappedLabel(vaulticT("Options avancées")))
+		}
 		index := i
 		button := widget.NewButtonWithIcon(vaulticNavLabels[i], icons[i], func() { n.Navigate(index) })
 		button.Alignment = widget.ButtonAlignLeading
 		button.Importance = widget.LowImportance
-		n.buttons = append(n.buttons, button)
+		n.buttons[i] = button
 		items = append(items, button)
 	}
 	brand := container.NewHBox(container.NewGridWrap(fyne.NewSize(40, 40), widget.NewIcon(vaulticAppIcon())), container.NewCenter(vaulticHeading(vaulticT("Vaultic"), 24)))
