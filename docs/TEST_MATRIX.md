@@ -93,3 +93,15 @@ full Vaultic race run. Go 1.26/native build and integrated tests remain blocked.
 | Migration and all engine entry points | Native/full integration pending |
 
 Exact final native helper and test Git blobs verified locally. Full build remains blocked; no release claim.
+
+## Scoped recovery verification — 13 December 2026
+
+| Scenario | Evidence |
+| --- | --- |
+| Fresh temporary directory, cleanup after success/error, neighboring file unchanged | PASS, isolated Go race test |
+| Detected directory replacement not removed | PASS, isolated Go race test |
+| Exact snapshot and native repository evidence, interruption and backup exclusion | Regression added, not run |
+| Actual restic one-file restore and content verification, missing path | Disposable integration test added, not run |
+| Native cancellation, disk/permissions, crash and reparse-point containment | Pending |
+
+Two exact committed Go blobs verified and gofmt clean; no integrated engine or Fyne verification.

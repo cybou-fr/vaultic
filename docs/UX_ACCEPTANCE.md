@@ -279,3 +279,63 @@ environment.
    temporary directory and safe cleanup. Then guided first backup and
    native visual/usability acceptance. Do not claim recoverability solely
    from identity, tags or successful backup records.
+
+
+## Scoped recovery verification — 13 December 2026
+
+Implemented in main:
+
+- `d2cf766`: reuse restic RestoreTo and VerifyFiles under one read lock.
+  Require a full snapshot ID, exactly one ordinary file, authoritative
+  snapshot size no more than 64 MiB, and exactly one verified file. Use
+  a newly created temporary directory; fail the test on cleanup error or
+  detected directory replacement. The ordinary restore path is unchanged.
+- `f93246f`: explicit test action on a historical file-version result.
+  Capture local/native repository identity, require confirmation and use
+  a two-minute context deadline (backend cancellation is cooperative).
+  Checkpoint running and terminal outcomes in history schema 4. Persist
+  scope and fixed summary, not the selected path or raw diagnostic.
+  Verification is a separate operation type, never backup evidence.
+- `9e03ebb`: Overview shows the latest recorded test of the exact last
+  successful backup snapshot, with file count, size and date; a later
+  failure/interruption is not hidden by earlier success. Activity displays
+  test records and full snapshot ID. Add history and real-restic regression
+  scenarios.
+
+Evidence: executed the exact committed temporary-directory helper and
+test files (Git blobs d266f1078b21046b49cd5d185ed440a41104a61c and
+0c4cf2c6b04b0302dae8659192e7453ebdb0639a) with a localization stub,
+Go 1.23.2 Linux, GO111MODULE=off GOTOOLCHAIN=local go test -race -v -count=1.
+Both tests passed: success/error cleanup, preservation of a neighboring
+file, and refusal to delete a detected replacement. gofmt reported no
+changes for those two files. No actual restic verification or native
+Fyne test was executed here.
+
+Limits: a successful test concerns one file at the recorded date, not
+the entire backup, current snapshot existence or disaster recovery.
+A hard process kill can leave plaintext temporary files. Normal deletion
+is not secure erasure. The path identity check is not a complete defense
+against a hostile local process racing directory replacement; Windows
+ACLs, reparse points, cleanup of read-only files, parent replacement and
+crash cleanup require native testing. Do not silently clean arbitrary
+folders by name. History remains bounded to 300 records; no durable
+independent recovery journal yet. No background or automatic sample
+restores in this increment.
+
+### Native acceptance
+
+Build current main and run full checks. Test correct and wrong native
+repository ID, zero-byte and nonempty files, exact version, missing file,
+oversize metadata, cancellation, deadline, read errors, verification
+failure, history write failure, read-only cleanup, and a real process
+kill. Run TestVaulticSampleRestoreVerifiesExactFile and
+TestVaulticSampleEvidenceIsScopedAndNeverBackupEvidence. Check FR/EN
+labels and actual restore-test UI at multiple DPI scales. Verify current
+snapshot selection, no source changes, no persisted file path, no
+backup evidence from verification, and no success on failed cleanup.
+Only use disposable repositories and synthetic files. Confirm the
+existing scheduler crash and retention regression suites still pass.
+
+Next: native baseline repair and Smart Onboarding; improve recovery
+verification only after the integrated engine/cleanup behavior is proven.
+No release without approval.

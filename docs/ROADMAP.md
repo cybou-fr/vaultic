@@ -82,3 +82,7 @@ restore verification and native UX testing remain open.
 ## Authenticated identity — source implementation
 
 Native restic config validation, explicit target binding and strict backup evidence are in main. See [UX acceptance](UX_ACCEPTANCE.md). Full native acceptance, independent crash journal, typed sample restore evidence, onboarding and usability testing remain open.
+
+## Scoped recovery verification — initial source implementation
+
+One-file restore tests, native content verification, persisted scoped outcomes and Overview/Activity presentation are in main. See [UX acceptance](UX_ACCEPTANCE.md). Native integration and cleanup safety acceptance, independent crash journal, guided onboarding and visual/usability testing remain open.

@@ -54,7 +54,7 @@ L'interface de bureau Fyne utilise une palette nuit bleu profond avec un accent 
 - **Sauvegarde** : sources, destination manuelle, automatisation et conservation explicite.
 - **Restaurer** : recherche directe de versions de fichiers dans les dix instantanés les plus récents du dépôt (maximum 200 résultats), recherche dans les métadonnées, exploration, comparaison et restauration complète ou sélective.
 - **Dépôts** : configuration des stockages, connexion, mot de passe et identifiants de session.
-- **Activité** : historique local des sauvegardes et de la conservation, filtres et journal technique séparé.
+- **Activité** : historique local des sauvegardes, de la conservation et des tests de restauration, filtres et journal technique séparé.
 - **Intégrité / Stockage** : vérification et analyse manuelles du dépôt.
 - **Paramètres** : langue, fonctionnement en arrière-plan, diagnostic et mises à jour.
 
@@ -208,3 +208,7 @@ Aucune intégration continue, GitHub Actions, exécution planifiée ou déploiem
 Code original Vaultic : [Apache-2.0](LICENSE). Code restic intégré : [BSD-2-Clause](LICENSE.restic). GUI Fyne : BSD-3-Clause. Voir [NOTICE](NOTICE) et [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Vaultic est indépendant de restic et de Fyne.
 
 English: [README.en.md](README.en.md).
+
+### Test de restauration (version de développement)
+
+Depuis Restaurer → Retrouver un fichier, sélectionnez une version et lancez le test. Un fichier ordinaire de 64 Mio maximum est restauré dans un dossier temporaire, vérifié par restic et nettoyé. Le résultat local est lié au dépôt et à l'identifiant complet de l'instantané, sans enregistrer le chemin du fichier. Ce test ne garantit pas la restauration complète ni la présence future de l'instantané. En cas d'arrêt brutal, une copie temporaire peut subsister. L'acceptation native de cette fonctionnalité reste à effectuer.
