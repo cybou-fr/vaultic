@@ -327,9 +327,11 @@ func (c *vaulticSnapshotsController) compare() {
 	}, w).Show()
 }
 
-// Bind a restore confirmation to the repository selected when it was opened.
-func vaulticRestoreContextMatches(expected, actual string) bool {
-	return expected != "" && actual != "" && vaulticResolvedRepository(expected) == vaulticResolvedRepository(actual)
+// Bind a confirmed operation to its original configured repository address.
+// This is an address check, not proof of the native restic repository ID.
+func vaulticRepositoryContextMatches(expected, actual string) bool {
+	expected = vaulticResolvedRepository(expected)
+	return expected != "" && expected == vaulticResolvedRepository(actual)
 }
 
 func (c *vaulticSnapshotsController) restore() {
@@ -353,7 +355,7 @@ func (c *vaulticSnapshotsController) restore() {
 		if uri == nil {
 			return
 		}
-		if !vaulticRestoreContextMatches(repository, c.hooks.ActiveRepository()) {
+		if !vaulticRepositoryContextMatches(repository, c.hooks.ActiveRepository()) {
 			dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Le dépôt a changé. Actualisez les instantanés avant de restaurer."), w)
 			return
 		}
@@ -369,12 +371,12 @@ func (c *vaulticSnapshotsController) restore() {
 					return
 				}
 				// Recheck immediately before starting the restoration.
-				if !vaulticRestoreContextMatches(repository, c.hooks.ActiveRepository()) {
+				if !vaulticRepositoryContextMatches(repository, c.hooks.ActiveRepository()) {
 					dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Le dépôt a changé. Actualisez les instantanés avant de restaurer."), w)
 					return
 				}
 				c.hooks.Run(vaulticT("Restauration"), func(ctx context.Context, g global.Options) error {
-					if !vaulticRestoreContextMatches(repository, g.Repo) {
+					if !vaulticRepositoryContextMatches(repository, g.Repo) {
 						return errors.New(vaulticT("Le dépôt a changé. Actualisez les instantanés avant de restaurer."))
 					}
 					return vaulticRestoreSnapshot(ctx, g, id, nil, dest)

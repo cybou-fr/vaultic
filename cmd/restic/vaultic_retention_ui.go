@@ -204,6 +204,9 @@ func (c *vaulticRetentionController) runPreview() {
 	repository := c.hooks.Repository()
 	var built vaulticRetentionPreview
 	c.hooks.Run(vaulticT("Aperçu de la conservation"), func(ctx context.Context, g global.Options) error {
+		if !vaulticRepositoryContextMatches(repository, g.Repo) {
+			return errors.New(vaulticT("Dépôt modifié"))
+		}
 		sources, err := vaulticSourcesForBackup(g.Repo, profile.Sources)
 		if err != nil {
 			return err
@@ -290,6 +293,9 @@ func (c *vaulticRetentionController) apply(reviewed vaulticRetentionPreview) {
 	started := c.hooks.Now()
 	var deleted int
 	c.hooks.Run(vaulticT("Suppression des instantanés"), func(ctx context.Context, g global.Options) error {
+		if !vaulticRepositoryContextMatches(reviewed.Repository, g.Repo) {
+			return errors.New(vaulticT("Dépôt modifié"))
+		}
 		sources, err := vaulticSourcesForBackup(g.Repo, profile.Sources)
 		if err != nil {
 			return err
@@ -317,21 +323,34 @@ func (c *vaulticRetentionController) apply(reviewed vaulticRetentionPreview) {
 }
 
 func (c *vaulticRetentionController) confirmPrune() {
+	repository := c.hooks.Repository()
 	dialog.ShowConfirm(vaulticT("Libérer l'espace disque"),
 		vaulticT("Vaultic va réorganiser le dépôt pour rendre l'espace des données qu'aucun instantané n'utilise plus.\n\n"+
-			"Aucun instantané existant n'est supprimé par cette étape, mais elle peut durer longtemps et le dépôt est verrouillé pendant ce temps. Continuer ?"),
+			"Aucun instantané existant n'est supprimé par cette étape, mais elle peut durer longtemps et le dépôt est verrouillé pendant ce temps. Continuer ?")+
+			"\n\n"+vaulticT("Dépôt actif")+" : "+vaulticSafeLocation(repository),
 		func(ok bool) {
-			if ok {
-				c.prune()
+			if !ok {
+				return
 			}
+			if !vaulticRepositoryContextMatches(repository, c.hooks.Repository()) {
+				dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Dépôt modifié"), c.hooks.Window)
+				return
+			}
+			c.prune()
 		}, c.hooks.Window)
 }
 
 func (c *vaulticRetentionController) prune() {
 	profile := c.hooks.Profile()
+	repository := c.hooks.Repository()
 	started := c.hooks.Now()
-	c.hooks.Run(vaulticT("Libération de l'espace"), vaulticPruneRepository, func() error {
-		c.record(vaulticRetentionPreview{Profile: profile.Name, Repository: c.hooks.Repository()}, vaulticT("Espace disque libéré (prune)."), started)
+	c.hooks.Run(vaulticT("Libération de l'espace"), func(ctx context.Context, g global.Options) error {
+		if !vaulticRepositoryContextMatches(repository, g.Repo) {
+			return errors.New(vaulticT("Dépôt modifié"))
+		}
+		return vaulticPruneRepository(ctx, g)
+	}, func() error {
+		c.record(vaulticRetentionPreview{Profile: profile.Name, Repository: repository}, vaulticT("Espace disque libéré (prune)."), started)
 		c.hooks.Log(vaulticT("Espace disque libéré (prune) pour le dépôt actif."))
 		return nil
 	})

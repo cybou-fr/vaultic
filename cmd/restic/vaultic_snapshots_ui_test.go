@@ -86,10 +86,10 @@ func TestVaulticSnapshotHelpers(t *testing.T) {
 func TestVaulticRestoreConfirmationStaysBoundToRepository(t *testing.T) {
 	a := "s3:https://storage.example.invalid/a"
 	b := "s3:https://storage.example.invalid/b"
-	if !vaulticRestoreContextMatches(a, a) {
+	if !vaulticRepositoryContextMatches(a, a) {
 		t.Fatal("same repository must be accepted")
 	}
-	if vaulticRestoreContextMatches(a, b) || vaulticRestoreContextMatches(a, "") || vaulticRestoreContextMatches("", "") {
+	if vaulticRepositoryContextMatches(a, b) || vaulticRepositoryContextMatches(a, "") || vaulticRepositoryContextMatches("", "") || vaulticRepositoryContextMatches(" ", " ") {
 		t.Fatal("changed or missing repository must be rejected")
 	}
 }
