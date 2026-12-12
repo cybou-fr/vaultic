@@ -52,6 +52,7 @@ type vaulticAutomationHooks struct {
 	History          *vaulticHistoryStore
 	Now              func() time.Time
 	ActiveRepository func() string
+	DepotID          func(string) string
 	Location         func() *time.Location
 }
 
@@ -370,6 +371,13 @@ type vaulticAutomationSummary struct {
 	Paused                                                             bool
 }
 
+func (h vaulticAutomationHooks) depotID(repo string) string {
+	if h.DepotID == nil {
+		return ""
+	}
+	return h.DepotID(repo)
+}
+
 func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 	loc, now := h.Location(), h.Now()
 	profile := h.Profile()
@@ -402,7 +410,7 @@ func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 			out.Next = vaulticT("Aucune — la planification est en pause.")
 		case repo == "":
 			out.Next = vaulticT("Aucun dépôt sélectionné")
-		case h.Coordinator != nil && h.Coordinator.Overdue(profile.Name):
+		case h.Coordinator != nil && h.Coordinator.Overdue(vaulticProfileKey(profile.ID, profile.Name)):
 			out.Next = vaulticT("En retard — en attente du mot de passe du dépôt.")
 		case plan.Due:
 			out.Next = vaulticT("Imminente (au prochain contrôle).")
@@ -415,7 +423,7 @@ func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 			out.Schedule += vaulticT(" — en pause")
 		}
 	}
-	if last, ok := h.History.LastSuccessForRepository(profile.Name, repo); ok {
+	if last, ok := h.History.LastSuccessForIdentity(profile.ID, h.depotID(repo)); ok {
 		out.LastSuccess = vaulticFormatMoment(last.Ended, loc) + vaulticT(" · instantané ") + shortID(last.SnapshotID)
 	} else {
 		out.LastSuccess = vaulticT("Aucune sauvegarde réussie enregistrée.")
@@ -428,13 +436,13 @@ func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 		}
 		if profile.Schedule != nil && profile.Schedule.Active() && repo == "" {
 			out.Warning = vaulticT("Sélectionnez un dépôt dans Dépôts avant d'activer la planification.")
-		} else if h.Coordinator.Overdue(profile.Name) {
+		} else if h.Coordinator.Overdue(vaulticProfileKey(profile.ID, profile.Name)) {
 			out.Warning = vaulticT("Une sauvegarde planifiée est en retard : saisissez le mot de passe du dépôt (page Dépôts). Elle ne sera pas considérée comme réalisée.")
 		}
 	}
 	if profile.Schedule != nil && profile.Schedule.Active() {
 		var last time.Time
-		if rec, ok := h.History.LastSuccessForRepository(profile.Name, repo); ok {
+		if rec, ok := h.History.LastSuccessForIdentity(profile.ID, h.depotID(repo)); ok {
 			last = rec.Ended
 		}
 		if st := vaulticCheckStale(*profile.Schedule, last, now); st.Stale {
@@ -525,7 +533,7 @@ func (u *vaulticAutomationUI) Refresh() {
 		u.pauseButton.SetText(vaulticT("Mettre en pause"))
 		u.pauseButton.SetIcon(theme.MediaPauseIcon())
 	}
-	records := u.hooks.History.RecentForRepository(u.hooks.Profile().Name, sum.Repository, 8)
+	records := u.hooks.History.RecentForIdentity(u.hooks.Profile().ID, u.hooks.depotID(sum.Repository), 8)
 	rows := make([]fyne.CanvasObject, 0, len(records))
 	loc := u.hooks.Location()
 	for _, r := range records {

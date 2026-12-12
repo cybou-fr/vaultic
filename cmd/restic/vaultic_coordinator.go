@@ -284,12 +284,12 @@ func (c *vaulticCoordinator) RunAcquired(job vaulticJob, exec vaulticExec) (reco
 		c.persistProblem = ""
 	}
 	if job.Trigger == vaulticTriggerScheduled {
-		st := c.slotState(job.Profile)
+		st := c.slotState(vaulticProfileKey(job.ProfileID, job.Profile))
 		if job.Slot.After(st.Handled) {
 			st.Handled = job.Slot
 		}
 	}
-	if st := c.slots[job.Profile]; st != nil {
+	if st := c.slots[vaulticProfileKey(job.ProfileID, job.Profile)]; st != nil {
 		st.Overdue = false
 	}
 	c.mu.Unlock()
@@ -376,6 +376,15 @@ func (c *vaulticCoordinator) notifyRecord(r vaulticRunRecord) {
 	}
 }
 
+// Use stable IDs for runtime slot state; the name is a fallback for older
+// callers without identity metadata, not proof of backup ownership.
+func vaulticProfileKey(id, name string) string {
+	if vaulticValidIdentity(id) {
+		return id
+	}
+	return name
+}
+
 func (c *vaulticCoordinator) slotState(profile string) *vaulticSlotState {
 	st := c.slots[profile]
 	if st == nil {
@@ -450,7 +459,7 @@ func (c *vaulticCoordinator) warnIfStale(profile vaulticBackupProfile, now time.
 	if !st.Stale {
 		return
 	}
-	c.notifier.Notify(vaulticNotifyOverdue, "stale|"+profile.Name+"|"+now.Format("2006-01-02"),
+	c.notifier.Notify(vaulticNotifyOverdue, "stale|"+vaulticProfileKey(profile.ID, profile.Name)+"|"+now.Format("2006-01-02"),
 		vaulticT("Sauvegarde ancienne"), vaulticStaleMessage(profile.Name, st))
 }
 
@@ -459,7 +468,7 @@ func (c *vaulticCoordinator) tickProfile(profile vaulticBackupProfile, now time.
 	plan := vaulticPlan(*profile.Schedule, now, loc)
 	if plan.ClockBack {
 		c.mu.Lock()
-		c.slotState(profile.Name).Handled = time.Time{}
+		c.slotState(vaulticProfileKey(profile.ID, profile.Name)).Handled = time.Time{}
 		c.mu.Unlock()
 	}
 	if plan.ClockBack && c.env.SaveSlot != nil {
@@ -467,7 +476,7 @@ func (c *vaulticCoordinator) tickProfile(profile vaulticBackupProfile, now time.
 		return false
 	}
 	c.mu.Lock()
-	st := c.slotState(profile.Name)
+	st := c.slotState(vaulticProfileKey(profile.ID, profile.Name))
 	if plan.Due && !plan.Slot.After(st.Handled) {
 		plan.Due = false // consumed earlier in this session although saving it failed
 	}
@@ -479,7 +488,7 @@ func (c *vaulticCoordinator) tickProfile(profile vaulticBackupProfile, now time.
 	if !st.Slot.Equal(plan.Slot) {
 		st.Slot, st.Attempts, st.RetryAt = plan.Slot, 0, time.Time{}
 	}
-	sameProfileRunning := c.active != nil && c.active.Job.Profile == profile.Name
+	sameProfileRunning := c.active != nil && vaulticProfileKey(c.active.Job.ProfileID, c.active.Job.Profile) == vaulticProfileKey(profile.ID, profile.Name)
 	c.mu.Unlock()
 	if sameProfileRunning {
 		return false
@@ -531,7 +540,7 @@ func (c *vaulticCoordinator) tickProfile(profile vaulticBackupProfile, now time.
 				reason = vaulticT("Aucun dépôt de destination : la sauvegarde planifiée attend.")
 			}
 			rec := c.recordSkippedQuiet(job, reason)
-			c.notifier.Notify(vaulticNotifyOverdue, profile.Name+"|"+plan.Slot.UTC().Format(time.RFC3339), vaulticT("Sauvegarde en retard"),
+			c.notifier.Notify(vaulticNotifyOverdue, vaulticProfileKey(profile.ID, profile.Name)+"|"+plan.Slot.UTC().Format(time.RFC3339), vaulticT("Sauvegarde en retard"),
 				fmt.Sprintf(vaulticT("Profil « %s » : %s"), profile.Name, rec.Summary))
 		}
 		return false

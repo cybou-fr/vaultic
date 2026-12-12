@@ -15,7 +15,7 @@ var vaulticEnglish = map[string]string{
 	"Dernière tentative annulée": "Last attempt cancelled",
 	"Sauvegarde réussie enregistrée": "Recorded successful backup",
 	"Aucune preuve de sauvegarde": "No backup evidence",
-	"Historique local : les résultats enregistrés ne prouvent ni la présence actuelle des instantanés ni une restauration vérifiée.": "Local history: recorded results prove neither current snapshot availability nor a verified restore.",
+	"Seules les sauvegardes liées aux identifiants actuels sont comptées ici. Les anciennes opérations restent dans Activité. La présence des instantanés et la restauration ne sont pas vérifiées.": "Only backups linked to the current identifiers are counted here. Older operations remain in Activity. Snapshot availability and restoration have not been verified.",
 	"Nom ou chemin du fichier": "File name or path",
 	"Recherche dans les %d instantanés les plus récents du dépôt. Maximum %d résultats. La recherche peut être annulée.": "Search the %d newest snapshots in the repository. At most %d results. Search can be cancelled.",
 	"Retrouver un fichier": "Find a file",

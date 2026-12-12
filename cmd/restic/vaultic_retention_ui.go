@@ -24,6 +24,7 @@ type vaulticRetentionHooks struct {
 	// SaveRetention stores the policy of the selected profile.
 	SaveRetention func(vaulticRetention) error
 	Repository    func() string
+	DepotID       func(string) string
 	// Run runs an engine operation on the active repository through the
 	// single gate; finish runs on the UI thread when it succeeded.
 	Run           func(title string, fn func(context.Context, global.Options) error, finish func() error)
@@ -352,7 +353,7 @@ func (c *vaulticRetentionController) prune() {
 		}
 		return vaulticPruneRepository(ctx, g)
 	}, func() error {
-		c.record(vaulticRetentionPreview{Profile: profile.Name, Repository: repository}, vaulticT("Espace disque libéré (prune)."), started)
+		c.record(vaulticRetentionPreview{Profile: profile.Name, ProfileID: profile.ID, Repository: repository}, vaulticT("Espace disque libéré (prune)."), started)
 		c.hooks.Log(vaulticT("Espace disque libéré (prune) pour le dépôt actif."))
 		return nil
 	})
@@ -373,7 +374,12 @@ func (c *vaulticRetentionController) record(p vaulticRetentionPreview, summary s
 	if c.hooks.History == nil {
 		return
 	}
-	if err := c.hooks.History.Append(vaulticRetentionRecord(p.Profile, p.Repository, summary, started, c.hooks.Now())); err != nil {
+	record := vaulticRetentionRecord(p.Profile, p.Repository, summary, started, c.hooks.Now())
+	record.ProfileID = p.ProfileID
+	if c.hooks.DepotID != nil {
+		record.DepotID = c.hooks.DepotID(p.Repository)
+	}
+	if err := c.hooks.History.Append(record); err != nil {
 		c.hooks.Log(vaulticT("Historique : ") + err.Error())
 	}
 }

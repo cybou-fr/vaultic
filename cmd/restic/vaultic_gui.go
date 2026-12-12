@@ -264,11 +264,11 @@ func vaulticMain(startHidden bool) {
 		if profiles == nil || repos == nil {
 			return
 		}
-		profile := profiles.Current().Name
-		if record, ok := historyStore.LastSuccessForRepository(profile, repos.Active()); ok {
-			recentRunValue.SetText(profile + " · " + vaulticFormatMoment(record.Ended, time.Local))
+		profile := profiles.Current()
+		if record, ok := historyStore.LastSuccessForIdentity(profile.ID, vaulticConfiguredDepotID(saved.Depots, repos.Active())); ok {
+			recentRunValue.SetText(profile.Name + " · " + vaulticFormatMoment(record.Ended, time.Local))
 		} else {
-			recentRunValue.SetText(profile + " · " + vaulticT("Aucune sauvegarde réussie enregistrée."))
+			recentRunValue.SetText(profile.Name + " · " + vaulticT("Aucune sauvegarde réussie enregistrée."))
 		}
 	}
 	var backup *vaulticBackupController
@@ -368,9 +368,7 @@ func vaulticMain(startHidden bool) {
 			}
 		},
 		Renamed: func(oldName, newName string) {
-			if err := historyStore.RenameProfile(oldName, newName); err != nil {
-				appendLog(vaulticT("Historique : ") + err.Error())
-			}
+			// Historical labels are kept as recorded. Current evidence follows IDs.
 			refreshRecentBackup()
 			if automationUI != nil {
 				automationUI.Refresh()
@@ -461,17 +459,18 @@ func vaulticMain(startHidden bool) {
 		for _, profile := range saved.Profiles {
 			h.Profile = func() vaulticBackupProfile { return profile }
 			sum := vaulticSummarize(h)
-			records := historyStore.RecentForRepository(profile.Name, sum.Repository, vaulticHistoryLimit)
+			depotID := vaulticConfiguredDepotID(saved.Depots, sum.Repository)
+			records := historyStore.RecentForIdentity(profile.ID, depotID, vaulticHistoryLimit)
 			attempt := vaulticOverviewLastAttempt(records, h.Location())
-			last, hasLast := historyStore.LastSuccessForRepository(profile.Name, sum.Repository)
+			last, hasLast := historyStore.LastSuccessForIdentity(profile.ID, depotID)
 			stale := false
 			if profile.Schedule != nil {
 				stale = vaulticCheckStale(*profile.Schedule, last.Ended, h.Now()).Stale
 			}
 			state := vaulticProtectionFor(vaulticProtectionFacts{
 				HasSources: len(profile.Sources) > 0, HasRepository: sum.Repository != "",
-				Running: running && activeRun.Job.Profile == profile.Name && activeRun.Job.Repository == sum.Repository,
-				Waiting: backup.Coord.Overdue(profile.Name), Stale: stale,
+				Running: running && vaulticValidIdentity(profile.ID) && activeRun.Job.ProfileID == profile.ID && activeRun.Job.DepotID == depotID && activeRun.Job.Repository == sum.Repository,
+				Waiting: backup.Coord.Overdue(vaulticProfileKey(profile.ID, profile.Name)), Stale: stale,
 				PersistenceProblem: problem != "", Latest: vaulticLatestBackupStatus(records), HasRecordedBackup: hasLast,
 			})
 			targetLabel := vaulticT("Dépôt actif")
@@ -640,6 +639,7 @@ func vaulticMain(startHidden bool) {
 		},
 		Coordinator: backup.Coord, History: historyStore, Now: time.Now,
 		ActiveRepository: func() string { return repos.Active() },
+		DepotID: func(repo string) string { return vaulticConfiguredDepotID(saved.Depots, repo) },
 		Location:         func() *time.Location { return time.Local },
 	})
 	retention = newVaulticRetentionController(vaulticRetentionHooks{
@@ -654,6 +654,7 @@ func vaulticMain(startHidden bool) {
 			return nil
 		},
 		Repository: func() string { return repos.Active() },
+		DepotID: func(repo string) string { return vaulticConfiguredDepotID(saved.Depots, repo) },
 		Run: func(title string, fn func(context.Context, global.Options) error, finish func() error) {
 			runner.Run(title, repos.Active(), repos.Password.Text, vaulticRunOptions{}, fn, finish)
 		},
