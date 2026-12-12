@@ -337,3 +337,35 @@ func TestVaulticHistoryAppendAndRenameRollbackOnWriteFailure(t *testing.T) {
 		}
 	}
 }
+
+
+func TestVaulticHistoryEvidenceRequiresBothConfigurationIDs(t *testing.T) {
+	a := "0123456789abcdef0123456789abcdef"
+	b := "fedcba9876543210fedcba9876543210"
+	depot := "11111111111111111111111111111111"
+	replacement := "22222222222222222222222222222222"
+	h := newVaulticHistoryStore(filepath.Join(t.TempDir(), "history.json"))
+	records := []vaulticRunRecord{
+		{ID: "legacy", Profile: "Documents", Repository: "local:/repo", Status: vaulticStatusSuccess, SnapshotID: "old"},
+		{ID: "owned", Profile: "Documents", ProfileID: a, DepotID: depot, Repository: "local:/repo", Status: vaulticStatusSuccess, SnapshotID: "new"},
+		{ID: "maintenance", Profile: "Documents", ProfileID: a, DepotID: depot, Repository: "local:/repo", Trigger: vaulticTriggerRetention, Status: vaulticStatusSuccess},
+		{ID: "other", Profile: "Documents", ProfileID: b, DepotID: replacement, Repository: "local:/repo", Status: vaulticStatusSuccess, SnapshotID: "other"},
+	}
+	for _, r := range records {
+		if err := h.Append(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h = newVaulticHistoryStore(h.path)
+	if got, ok := h.LastSuccessForIdentity(a, depot); !ok || got.ID != "owned" {
+		t.Fatalf("wrong evidence: %+v", got)
+	}
+	for _, pair := range [][2]string{{a, replacement}, {b, depot}, {"", depot}, {a, ""}} {
+		if _, ok := h.LastSuccessForIdentity(pair[0], pair[1]); ok {
+			t.Fatalf("incorrect evidence for %v", pair)
+		}
+	}
+	if len(h.Recent("", 10)) != 4 {
+		t.Fatal("legacy activity must remain visible")
+	}
+}

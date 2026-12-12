@@ -97,3 +97,24 @@ func vaulticEnsureIdentities(s *vaulticSettings) (bool, error) {
 	}
 	return changed, nil
 }
+
+
+// A local depot identity is available only for an unambiguous configured
+// address. This is intentionally not an assertion about the remote config ID.
+func vaulticConfiguredDepotID(depots []vaulticDepot, repository string) string {
+	if repository == "" {
+		return ""
+	}
+	var id string
+	found := false
+	for _, depot := range depots {
+		if depot.Location != repository {
+			continue
+		}
+		if found || !vaulticValidIdentity(depot.ID) {
+			return ""
+		}
+		id, found = depot.ID, true
+	}
+	return id
+}

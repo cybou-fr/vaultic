@@ -131,6 +131,7 @@ func newVaulticBackupController(hooks vaulticBackupHooks) *vaulticBackupControll
 			return out
 		},
 		HasCredentials: func(repo string) bool { return hooks.PasswordFor(repo) != "" },
+		DepotID: func(repo string) string { return vaulticConfiguredDepotID(hooks.Settings.Depots, repo) },
 		Paused:         func() bool { return hooks.Settings.SchedulerPaused },
 		SaveSlot:       c.saveSlot,
 		// UI-owned settings change on the Fyne thread. A worker waits until
@@ -222,7 +223,7 @@ func (c *vaulticBackupController) Launch(trigger, profileName string, slot time.
 		}
 		repo = profile.Schedule.Repository
 	}
-	return c.launchJob(vaulticJob{Profile: profileName, ProfileID: profile.ID, Repository: repo, Trigger: trigger, Slot: slot, CatchUp: catchUp,
+	return c.launchJob(vaulticJob{Profile: profileName, ProfileID: profile.ID, DepotID: vaulticConfiguredDepotID(c.hooks.Settings.Depots, repo), Repository: repo, Trigger: trigger, Slot: slot, CatchUp: catchUp,
 		Sources: append([]string(nil), profile.Sources...), Excludes: append([]string(nil), profile.Excludes...)})
 }
 

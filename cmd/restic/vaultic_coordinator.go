@@ -22,6 +22,7 @@ const (
 type vaulticJob struct {
 	Profile    string
 	ProfileID  string
+	DepotID    string
 	Repository string
 	Trigger    string
 	Slot       time.Time // scheduled runs: the slot being served
@@ -49,6 +50,7 @@ type vaulticCoordinatorEnv struct {
 	Location       func() *time.Location
 	Profiles       func() []vaulticBackupProfile
 	HasCredentials func(repository string) bool
+	DepotID        func(repository string) string
 	Paused         func() bool
 	// SaveSlot persists the latest handled slot of a profile's schedule.
 	SaveSlot func(profile string, slot time.Time) error
@@ -215,7 +217,7 @@ func (c *vaulticCoordinator) RunAcquired(job vaulticJob, exec vaulticExec) (reco
 	}()
 	c.changed()
 
-	pending := vaulticRunRecord{ID: c.newID(started), Profile: job.Profile,
+	pending := vaulticRunRecord{ID: c.newID(started), Profile: job.Profile, ProfileID: job.ProfileID, DepotID: job.DepotID,
 		Repository: vaulticSafeLocation(job.Repository), Trigger: job.Trigger,
 		Status: vaulticStatusRunning, Started: started, CatchUp: job.CatchUp}
 	if job.Trigger == vaulticTriggerScheduled {
@@ -300,7 +302,7 @@ func (c *vaulticCoordinator) buildRecord(job vaulticJob, report *vaulticBackupRe
 	status := report.status
 	report.mu.Unlock()
 	record := vaulticRunRecord{
-		Profile: job.Profile, Repository: vaulticSafeLocation(job.Repository),
+		Profile: job.Profile, ProfileID: job.ProfileID, DepotID: job.DepotID, Repository: vaulticSafeLocation(job.Repository),
 		Trigger: job.Trigger, CatchUp: job.CatchUp, Started: started, Ended: ended,
 		DurationMs: ended.Sub(started).Milliseconds(),
 	}
@@ -341,7 +343,7 @@ func (c *vaulticCoordinator) failureSummary(job vaulticJob, err error) string {
 func (c *vaulticCoordinator) recordSkipped(job vaulticJob, reason string) (vaulticRunRecord, bool) {
 	now := c.env.Now()
 	record := vaulticRunRecord{
-		ID: c.newID(now), Profile: job.Profile, Repository: vaulticSafeLocation(job.Repository),
+		ID: c.newID(now), Profile: job.Profile, ProfileID: job.ProfileID, DepotID: job.DepotID, Repository: vaulticSafeLocation(job.Repository),
 		Trigger: job.Trigger, CatchUp: job.CatchUp, Started: now, Ended: now,
 		Status: vaulticStatusSkipped, Summary: reason,
 	}
@@ -434,7 +436,14 @@ func (c *vaulticCoordinator) Tick() {
 // successful backup is much older than the schedule says. It only warns.
 func (c *vaulticCoordinator) warnIfStale(profile vaulticBackupProfile, now time.Time) {
 	var last time.Time
-	if rec, ok := c.history.LastSuccessForRepository(profile.Name, profile.Schedule.Repository); ok {
+	var rec vaulticRunRecord
+	var ok bool
+	if c.env.DepotID != nil {
+		rec, ok = c.history.LastSuccessForIdentity(profile.ID, c.env.DepotID(profile.Schedule.Repository))
+	} else {
+		rec, ok = c.history.LastSuccessForRepository(profile.Name, profile.Schedule.Repository)
+	}
+	if ok {
 		last = rec.Ended
 	}
 	st := vaulticCheckStale(*profile.Schedule, last, now)
@@ -479,6 +488,9 @@ func (c *vaulticCoordinator) tickProfile(profile vaulticBackupProfile, now time.
 	targetRepo := profile.Schedule.Repository
 	job := vaulticJob{Profile: profile.Name, ProfileID: profile.ID, Repository: targetRepo, Trigger: vaulticTriggerScheduled, Slot: plan.Slot, CatchUp: plan.CatchUp,
 		Sources: append([]string(nil), profile.Sources...), Excludes: append([]string(nil), profile.Excludes...)}
+	if c.env.DepotID != nil {
+		job.DepotID = c.env.DepotID(targetRepo)
+	}
 	if c.history.hasScheduledSlot(job) {
 		c.mu.Lock()
 		st.Handled = plan.Slot
@@ -559,7 +571,7 @@ func (c *vaulticCoordinator) tickProfile(profile vaulticBackupProfile, now time.
 func (c *vaulticCoordinator) recordSkippedQuiet(job vaulticJob, reason string) vaulticRunRecord {
 	now := c.env.Now()
 	record := vaulticRunRecord{
-		ID: c.newID(now), Profile: job.Profile, Repository: vaulticSafeLocation(job.Repository),
+		ID: c.newID(now), Profile: job.Profile, ProfileID: job.ProfileID, DepotID: job.DepotID, Repository: vaulticSafeLocation(job.Repository),
 		Trigger: job.Trigger, CatchUp: job.CatchUp, Started: now, Ended: now,
 		Status: vaulticStatusSkipped, Summary: reason,
 	}

@@ -27,7 +27,7 @@ const (
 
 	vaulticHistoryLimit   = 300 // records kept in total
 	vaulticSummaryLimit   = 200 // characters of an error summary
-	vaulticHistoryVersion = 1
+	vaulticHistoryVersion = 2
 )
 
 // vaulticRunRecord is one line of execution history. It never contains the
@@ -36,6 +36,8 @@ const (
 type vaulticRunRecord struct {
 	ID         string     `json:"id"`
 	Profile    string     `json:"profile"`
+	ProfileID  string     `json:"profile_id,omitempty"`
+	DepotID    string     `json:"depot_id,omitempty"`
 	Repository string     `json:"repository"` // display form, no credentials
 	Trigger    string     `json:"trigger"`
 	Status     string     `json:"status"`
@@ -226,7 +228,13 @@ func (h *vaulticHistoryStore) hasScheduledSlot(job vaulticJob) bool {
 	defer h.mu.Unlock()
 	_ = h.load()
 	for _, record := range h.records {
-		if record.Trigger == job.Trigger && record.Profile == job.Profile &&
+		// Preserve conservative suppression for legacy slots to avoid
+		// replay after upgrade. Legacy rows are never positive backup evidence.
+		sameProfile := record.Profile == job.Profile
+		if record.ProfileID != "" || record.DepotID != "" {
+			sameProfile = record.ProfileID == job.ProfileID && record.DepotID == job.DepotID
+		}
+		if record.Trigger == job.Trigger && sameProfile &&
 			record.Repository == vaulticSafeLocation(job.Repository) && record.Slot != nil && record.Slot.Equal(job.Slot) {
 			return true
 		}
@@ -400,4 +408,35 @@ func (h *vaulticHistoryStore) RecentForRepository(profile, repository string, n 
 		}
 	}
 	return out
+}
+
+
+// Current evidence is tied to both local configuration IDs. Legacy rows remain
+// available in the global activity history, but cannot prove a new profile's
+// backup or a re-created depot's protection. This does not establish native
+// restic repository identity or current snapshot availability.
+func (h *vaulticHistoryStore) RecentForIdentity(profileID, depotID string, n int) []vaulticRunRecord {
+	if !vaulticValidIdentity(profileID) || !vaulticValidIdentity(depotID) || n <= 0 {
+		return nil
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	_ = h.load()
+	var out []vaulticRunRecord
+	for i := len(h.records) - 1; i >= 0 && len(out) < n; i-- {
+		r := h.records[i]
+		if r.ProfileID == profileID && r.DepotID == depotID {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func (h *vaulticHistoryStore) LastSuccessForIdentity(profileID, depotID string) (vaulticRunRecord, bool) {
+	for _, r := range h.RecentForIdentity(profileID, depotID, vaulticHistoryLimit) {
+		if vaulticConfirmedBackup(r) {
+			return r, true
+		}
+	}
+	return vaulticRunRecord{}, false
 }
