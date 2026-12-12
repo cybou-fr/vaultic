@@ -27,7 +27,7 @@ const (
 
 	vaulticHistoryLimit   = 300 // records kept in total
 	vaulticSummaryLimit   = 200 // characters of an error summary
-	vaulticHistoryVersion = 2
+	vaulticHistoryVersion = 3
 )
 
 // vaulticRunRecord is one line of execution history. It never contains the

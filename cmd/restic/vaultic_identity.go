@@ -8,7 +8,7 @@ import (
 	"fmt"
 )
 
-const vaulticSettingsVersion = 1
+const vaulticSettingsVersion = 2
 
 // Configuration IDs identify local records, not the physical restic
 // repository. They are never derived from names, paths or credentials.

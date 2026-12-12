@@ -16,7 +16,7 @@ func vaulticRequireResticID(expected, actual string) error {
 		return errors.New(vaulticT("Vérifiez la connexion au dépôt avec son mot de passe avant de continuer."))
 	}
 	if !vaulticValidResticID(actual) || actual != expected {
-		return errors.New(vaulticT("Ce dépôt ne correspond plus au dépôt enregistré. Aucune opération n'a été exécutée. Vérifiez le disque ou l'adresse."))
+		return errors.New(vaulticT("Ce dépôt ne correspond plus au dépôt enregistré. L'accès a été refusé. Vérifiez le disque ou l'adresse."))
 	}
 	return nil
 }
@@ -35,7 +35,6 @@ func vaulticBindResticID(expected, observed string) (string, error) {
 	return observed, nil
 }
 
-
 func vaulticConfiguredResticID(depots []vaulticDepot, repo string) string {
 	localID := vaulticConfiguredDepotID(depots, repo)
 	if localID == "" {
@@ -48,7 +47,6 @@ func vaulticConfiguredResticID(depots []vaulticDepot, repo string) string {
 	}
 	return ""
 }
-
 
 // Schedules must retain both the configured target and its native config ID.
 // An unbound legacy schedule cannot acquire a destination through a tick.

@@ -7,7 +7,7 @@ var vaulticEnglish = map[string]string{
 	"Identité du dépôt à confirmer avec son mot de passe.": "Repository identity must be confirmed with its password.",
 	"Vérifiez le dépôt puis confirmez explicitement la destination de la planification.": "Verify the repository, then explicitly confirm the scheduled destination.",
 	"Vérifiez la connexion au dépôt avec son mot de passe avant de continuer.": "Verify the repository connection with its password before continuing.",
-	"Ce dépôt ne correspond plus au dépôt enregistré. Aucune opération n'a été exécutée. Vérifiez le disque ou l'adresse.": "This repository no longer matches the saved repository. No operation was performed. Check the drive or address.",
+	"Ce dépôt ne correspond plus au dépôt enregistré. L'accès a été refusé. Vérifiez le disque ou l'adresse.": "This repository no longer matches the saved repository. Access was refused. Check the drive or address.",
 	"Identifiant du dépôt restic invalide.": "Invalid restic repository identifier.",
 	"Le profil doit avoir un identifiant local enregistré.": "The profile must have a saved local identifier.",
 	"Impossible de créer un identifiant local : %w": "Cannot create a local identifier: %w",

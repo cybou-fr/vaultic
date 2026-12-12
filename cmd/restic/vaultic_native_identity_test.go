@@ -9,7 +9,7 @@ func TestVaulticNativeIdentityCannotSilentlyRebind(t *testing.T) {
 	a, b := strings.Repeat("a", 64), strings.Repeat("b", 64)
 	for _, tc := range []struct {
 		name, expected, actual string
-		bind, valid bool
+		bind, valid            bool
 	}{
 		{"initial binding", "", a, true, true},
 		{"same", a, a, false, true},
