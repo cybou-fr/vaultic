@@ -195,6 +195,13 @@ func vaulticEditSavedDepot(depots []vaulticDepot, oldLocation, name, newLocation
 		return nil, errors.New(vaulticT("Sélectionnez ce dépôt et désactivez la mémorisation du mot de passe avant de modifier son adresse."))
 	}
 	if out[index].Location != newLocation {
+		// A different address is a new local target until physical repository
+		// identity can be verified; do not inherit an old target identity.
+		id, err := vaulticNewIdentity()
+		if err != nil {
+			return nil, err
+		}
+		out[index].ID = id
 		out[index].Location = newLocation
 		out[index].LastVerified, out[index].LastVerifiedState = "", ""
 	}

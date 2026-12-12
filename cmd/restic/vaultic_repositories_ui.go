@@ -309,6 +309,11 @@ func (c *vaulticRepositoriesController) connectNew(setup vaulticStorageSetup, cr
 			return
 		}
 	}
+	id, err := vaulticNewIdentity()
+	if err != nil {
+		dialog.ShowError(err, w)
+		return
+	}
 	password := setup.Password
 	title := vaulticT("Connexion au dépôt")
 	if create {
@@ -353,7 +358,7 @@ func (c *vaulticRepositoriesController) connectNew(setup vaulticStorageSetup, cr
 		return err
 	}, func() error {
 		depots := append(append([]vaulticDepot(nil), c.settings.Depots...), vaulticDepot{
-			Name: name, Location: address,
+			ID: id, Name: name, Location: address,
 			LastVerified: time.Now().UTC().Format(time.RFC3339), LastVerifiedState: vaulticConnConnected.Key(),
 		})
 		if err := c.hooks.Persist(depots, address); err != nil {

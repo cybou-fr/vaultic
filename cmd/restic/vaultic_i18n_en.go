@@ -3,6 +3,9 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Impossible de créer un identifiant local : %w": "Cannot create a local identifier: %w",
+	"Version des préférences non prise en charge : le fichier ne sera pas modifié.": "Unsupported settings version: the file will not be modified.",
+	"Identifiants locaux invalides ou dupliqués : les préférences ne seront pas modifiées.": "Invalid or duplicate local identifiers: settings will not be modified.",
 	"Configuration à compléter": "Setup incomplete",
 	"Sauvegarde en cours": "Backup in progress",
 	"En attente du dépôt ou du mot de passe": "Waiting for repository or password",

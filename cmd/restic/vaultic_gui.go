@@ -204,6 +204,13 @@ func vaulticMain(startHidden bool) {
 	w.SetTitle(vaulticT("Vaultic — sauvegardes chiffrées"))
 	initialProfile := saved.migrateBackupProfiles()
 	vaulticPrepareLoadedSettings(&saved)
+	if settingsErr == nil {
+		var changed bool
+		changed, settingsErr = vaulticEnsureIdentities(&saved)
+		if settingsErr == nil && changed {
+			settingsErr = vaulticSaveSettings(vaulticSettingsForSave(saved, saved.Depots, saved.Repository, initialProfile))
+		}
+	}
 	var snapshots *vaulticSnapshotsController
 	var profiles *vaulticProfilesController
 	var retention *vaulticRetentionController

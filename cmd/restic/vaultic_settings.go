@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -14,6 +13,7 @@ import (
 )
 
 type vaulticDepot struct {
+	ID       string `json:"id,omitempty"`
 	Name     string `json:"name"`
 	Location string `json:"location"`
 	// Non-secret connection history, shown in the repository list.
@@ -26,6 +26,7 @@ type vaulticDepot struct {
 }
 
 type vaulticSettings struct {
+	Version       int                    `json:"version,omitempty"`
 	Repository    string                 `json:"repository"`
 	Sources       []string               `json:"sources"`
 	Depots        []vaulticDepot         `json:"depots,omitempty"`
@@ -42,6 +43,7 @@ type vaulticSettings struct {
 }
 
 type vaulticBackupProfile struct {
+	ID       string           `json:"id,omitempty"`
 	Name     string           `json:"name"`
 	Sources  []string         `json:"sources"`
 	Excludes []string         `json:"excludes,omitempty"`
@@ -166,8 +168,9 @@ func vaulticLoadSettings() (vaulticSettings, error) {
 	if err != nil {
 		return s, err
 	}
-	if err := json.Unmarshal(data, &s); err != nil {
-		return vaulticSettings{}, fmt.Errorf(vaulticT("Préférences illisibles : %w"), err)
+	s, err = vaulticDecodeSettings(data)
+	if err != nil {
+		return vaulticSettings{}, err
 	}
 	s.migrateDepots()
 	return s, nil

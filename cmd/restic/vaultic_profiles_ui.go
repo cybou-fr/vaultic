@@ -224,10 +224,17 @@ func (c *vaulticProfilesController) updateSources(next []string) {
 // Apply stores next as the profile list with index selected. On a save error
 // the previous state is restored, the error is shown and false is returned.
 func (c *vaulticProfilesController) Apply(next []vaulticBackupProfile, index int) bool {
-	previousProfiles, previousIndex := c.settings.Profiles, c.index
-	c.settings.Profiles, c.index = next, index
+	// Assign new IDs before persistence, while retaining IDs on rename/edit.
+	candidate := *c.settings
+	candidate.Profiles = next
+	if _, err := vaulticEnsureIdentities(&candidate); err != nil {
+		dialog.ShowError(err, c.hooks.Window)
+		return false
+	}
+	previousSettings, previousIndex := *c.settings, c.index
+	*c.settings, c.index = candidate, index
 	if err := c.hooks.Persist(); err != nil {
-		c.settings.Profiles, c.index = previousProfiles, previousIndex
+		*c.settings, c.index = previousSettings, previousIndex
 		c.Refresh()
 		dialog.ShowError(err, c.hooks.Window)
 		return false

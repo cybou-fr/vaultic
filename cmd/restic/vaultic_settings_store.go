@@ -27,12 +27,12 @@ func vaulticSettingsForSave(saved vaulticSettings, depots []vaulticDepot, active
 			storedSources[j] = vaulticPortablePath(source)
 		}
 		stored[i] = vaulticBackupProfile{
-			Name: profile.Name, Sources: storedSources, Excludes: append([]string(nil), profile.Excludes...),
+			ID: profile.ID, Name: profile.Name, Sources: storedSources, Excludes: append([]string(nil), profile.Excludes...),
 			Schedule: vaulticCloneSchedule(profile.Schedule), Retention: vaulticCloneRetention(profile.Retention),
 		}
 	}
 	return vaulticSettings{
-		Repository: active, Depots: depots, Sources: stored[profileIndex].Sources,
+		Version: saved.Version, Repository: active, Depots: depots, Sources: stored[profileIndex].Sources,
 		Profiles: stored, ActiveProfile: stored[profileIndex].Name,
 		SchedulerPaused: saved.SchedulerPaused, Notifications: saved.Notifications,
 		CloseToTray: saved.CloseToTray, Language: saved.Language,
