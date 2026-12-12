@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build Vaultic from SOURCE ALREADY IN THIS REPOSITORY. No restic checkout.
 
-No CI. Requires Go >= 1.25.10 and native dependencies required by Fyne.
+No CI. Requires Go >= 1.26.0 and native dependencies required by Fyne.
 Go modules may be downloaded normally; no upstream restic source is fetched.
 """
 from pathlib import Path

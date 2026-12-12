@@ -59,3 +59,10 @@ Snapshot metadata search, filterable activity, clearer manual destination,
 first-run repository controls and restore completion actions are in main.
 Native acceptance, persistent restore evidence and visual layout verification
 remain open. See [local handoff](LOCAL_AGENT_TASKS.md).
+
+## UX quality gate — next priority
+
+See [UX_ACCEPTANCE.md](UX_ACCEPTANCE.md) for proposed measurable usability,
+recovery, safety and accessibility targets. Validate the existing native build
+before extending the UI further. File-first recovery and scoped restore evidence
+are next product priorities, not yet implemented.

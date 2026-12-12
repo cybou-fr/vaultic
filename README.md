@@ -21,11 +21,11 @@ NOTICE / THIRD_PARTY_NOTICES.md Mentions légales
 
 Le code du moteur reprend la version officielle **restic v0.19.1** (commit `6aa3a516ce654808a1f28f9fa21e9b7c8e6e90bf`). Ses chemins d'import `github.com/restic/restic` sont conservés pour ne pas réécrire artificiellement ses packages internes. **Cela ne signifie pas que le moteur est téléchargé : tous les packages internes sont déjà présents dans ce dépôt.**
 
-L'interface est en **français**. Une traduction anglaise est prévue.
+L'interface est disponible en **français et en anglais**.
 
 ## Compilation locale
 
-Prérequis : Go **1.25.10+**, Python 3 et les bibliothèques natives/C requises par [Fyne](https://docs.fyne.io/started/).
+Prérequis : Go **1.26.0+**, Python 3 et les bibliothèques natives/C requises par [Fyne](https://docs.fyne.io/started/).
 
 ```bash
 python3 scripts/build.py
@@ -50,14 +50,15 @@ Les commandes `go mod tidy` / `go build` peuvent télécharger les **dépendance
 
 L'interface de bureau Fyne utilise une palette nuit bleu profond avec un accent turquoise, des surfaces arrondies et une navigation latérale. **Chaque écran a une fonction claire** :
 
-- **Vue d'ensemble** : informations du dépôt, nombre de sources, instantanés consultés et activité de la session.
-- **Sauvegarde** : choix des fichiers et dossiers à protéger, lancement manuel.
-- **Instantanés** : historique, explorateur et restauration complète ou sélective.
-- **Stockage** : analyse manuelle des données référencées par les instantanés.
-- **Intégrité** : vérification du dépôt sans suppression.
-- **Activité** : journal de la session et messages restic.
-- **Dépôts** : choix du type de stockage, configuration guidée, mot de passe en mémoire, test de connexion et liste des dépôts.
-- **Paramètres** : informations sur Vaultic.
+- **Vue d'ensemble** : prochaine action, résultats enregistrés par profil, dépôt et planification.
+- **Sauvegarde** : sources, destination manuelle, automatisation et conservation explicite.
+- **Restaurer** : recherche dans les métadonnées des instantanés chargés, exploration, comparaison et restauration complète ou sélective.
+- **Dépôts** : configuration des stockages, connexion, mot de passe et identifiants de session.
+- **Activité** : historique local des sauvegardes et de la conservation, filtres et journal technique séparé.
+- **Intégrité / Stockage** : vérification et analyse manuelles du dépôt.
+- **Paramètres** : langue, fonctionnement en arrière-plan, diagnostic et mises à jour.
+
+Ces descriptions reflètent le code de développement. Les régressions intégrées et l'acceptation native de ces évolutions restent à effectuer avant la prochaine publication. Voir [le contrat UX](docs/UX_ACCEPTANCE.md).
 
 Les données de tableau de bord restent volontairement neutres lorsqu'aucun instantané n'a été chargé : **Vaultic n'affiche jamais « protégé » sur la base d'informations inventées**. Le design est appliqué directement dans `cmd/restic/vaultic_ui_style.go`, `vaultic_ui_brand.go` et `vaultic_gui.go` : aucun framework web ni programme externe n'est nécessaire.
 

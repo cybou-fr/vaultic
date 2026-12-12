@@ -282,3 +282,10 @@ or downloads block a task. Update TEST_MATRIX.md and ROADMAP.md with actual
 evidence. Do not repeat the audit instead of implementing fixes. Report
 starting/final SHA, commits, commands, PASS/FAIL/SKIP/BLOCKED, concrete
 screenshots, remaining risks and release readiness. Do not publish a release.
+
+## Next iteration: UX acceptance
+
+Follow [UX_ACCEPTANCE.md](UX_ACCEPTANCE.md). Establish the native baseline and
+record observed failures first. Then implement the file-first recovery and
+protection-evidence improvements in small tested increments, subject to the
+stable identity and safety dependencies. Proposed thresholds are not results.
