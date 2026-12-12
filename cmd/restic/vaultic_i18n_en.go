@@ -395,6 +395,10 @@ var vaulticEnglish = map[string]string{
 	"Inconnue":    "Unknown",
 	"En cours":    "Running",
 	"Interrompue": "Interrupted",
+
+	"Sauvegarde interrompue": "Backup interrupted",
+	"Sauvegarde interrompue ; vérifiez le résultat dans le dépôt.": "Backup interrupted; check the result in the repository.",
+
 	"Version d’historique non prise en charge : %d":                                                "Unsupported history version: %d",
 	"Indiquez au moins une règle de conservation : sans règle, tout serait supprimé.":              "Enter at least one retention rule: with no rule, everything would be deleted.",
 	"Indiquez l'URL Keystone v3, ou videz les champs pour utiliser les variables OS_* du système.": "Enter the Keystone v3 URL, or leave the fields empty to use the system's OS_* variables.",

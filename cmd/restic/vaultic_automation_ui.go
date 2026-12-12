@@ -431,7 +431,7 @@ func vaulticHistoryRow(r vaulticRunRecord, loc *time.Location) fyne.CanvasObject
 		statusColor = vaulticAccent
 	case vaulticStatusFailure:
 		statusColor = color.NRGBA{R: 255, G: 117, B: 136, A: 255}
-	case vaulticStatusSkipped:
+	case vaulticStatusSkipped, vaulticStatusInterrupted:
 		statusColor = vaulticWarning
 	}
 	head := canvas.NewText(vaulticStatusLabel(r.Status), statusColor)
@@ -442,7 +442,7 @@ func vaulticHistoryRow(r vaulticRunRecord, loc *time.Location) fyne.CanvasObject
 		trigger += " (rattrapage)"
 	}
 	details := []string{trigger}
-	if r.Status != vaulticStatusSkipped {
+	if r.Status != vaulticStatusSkipped && r.Status != vaulticStatusRunning && r.Status != vaulticStatusInterrupted {
 		details = append(details, vaulticFormatDuration(r.Duration()))
 		if r.Files > 0 {
 			details = append(details, fmt.Sprintf(vaulticT("%d fichier(s)"), r.Files), vaulticBytes(r.Bytes))

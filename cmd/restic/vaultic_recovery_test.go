@@ -134,3 +134,39 @@ func TestVaulticHistoryPreservesUnsupportedVersion(t *testing.T) {
 		t.Fatalf("history changed: %q, %v", actual, err)
 	}
 }
+
+func TestVaulticTerminalSkipReconcilesSlotAfterRestart(t *testing.T) {
+	h := newHarness(t, hourly(1))
+	h.profile[0].Sources = nil
+	before := h.lastSlot()
+	h.clock.Advance(time.Hour)
+	h.coord.env.SaveSlot = func(string, time.Time) error { return errors.New("injected settings failure") }
+	h.coord.Tick()
+	records := h.records()
+	if len(records) != 1 || records[0].Status != vaulticStatusSkipped || records[0].Slot == nil || h.lastSlot() != before {
+		t.Fatalf("missing durable skipped slot: %+v", records)
+	}
+	slot := *records[0].Slot
+	h.history = newVaulticHistoryStore(h.history.path)
+	h.newCoordinator()
+	h.coord.Tick()
+	if len(h.records()) != 1 || h.lastSlot() != slot.Format(time.RFC3339) || h.execs.Load() != 0 {
+		t.Fatalf("skip replayed or not reconciled: %+v", h.records())
+	}
+}
+
+func TestVaulticTerminalSkipDoesNotAdvanceOnHistoryFailure(t *testing.T) {
+	h := newHarness(t, hourly(1))
+	h.profile[0].Sources = nil
+	before := h.lastSlot()
+	h.clock.Advance(time.Hour)
+	blocked := filepath.Join(t.TempDir(), "blocked")
+	if err := os.Mkdir(blocked, 0700); err != nil {
+		t.Fatal(err)
+	}
+	h.history.path = blocked
+	h.coord.Tick()
+	if h.lastSlot() != before || len(h.records()) != 0 || h.coord.PersistenceProblem() == "" {
+		t.Fatal("an undurable skip must not consume the scheduled slot")
+	}
+}

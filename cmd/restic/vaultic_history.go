@@ -177,7 +177,7 @@ func (h *vaulticHistoryStore) load() (err error) {
 	for _, r := range file.Records {
 		if r.Status == vaulticStatusRunning {
 			r.Status = vaulticStatusInterrupted
-			r.Summary = vaulticT("Erreur interne pendant la sauvegarde.")
+			r.Summary = vaulticT("Sauvegarde interrompue ; vérifiez le résultat dans le dépôt.")
 		}
 		r.Summary = vaulticSanitizeSummary(r.Summary, nil)
 		h.records = append(h.records, r)

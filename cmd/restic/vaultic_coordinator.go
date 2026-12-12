@@ -183,7 +183,8 @@ func (c *vaulticCoordinator) PersistenceProblem() string {
 func (c *vaulticCoordinator) Execute(job vaulticJob, exec vaulticExec) (vaulticRunRecord, bool) {
 	if !c.TryAcquire() {
 		if job.Trigger == vaulticTriggerScheduled {
-			return c.recordSkipped(job, vaulticT("Le moteur de sauvegarde était occupé.")), false
+			record, _ := c.recordSkipped(job, vaulticT("Le moteur de sauvegarde était occupé."))
+			return record, false
 		}
 		return vaulticRunRecord{}, false
 	}
@@ -336,19 +337,23 @@ func (c *vaulticCoordinator) failureSummary(job vaulticJob, err error) string {
 	return vaulticSanitizeSummary(err.Error(), job.Redact)
 }
 
-func (c *vaulticCoordinator) recordSkipped(job vaulticJob, reason string) vaulticRunRecord {
+func (c *vaulticCoordinator) recordSkipped(job vaulticJob, reason string) (vaulticRunRecord, bool) {
 	now := c.env.Now()
 	record := vaulticRunRecord{
 		ID: c.newID(now), Profile: job.Profile, Repository: vaulticSafeLocation(job.Repository),
 		Trigger: job.Trigger, CatchUp: job.CatchUp, Started: now, Ended: now,
 		Status: vaulticStatusSkipped, Summary: reason,
 	}
-	if e := c.history.Append(record); e != nil {
+	if job.Trigger == vaulticTriggerScheduled && !job.Slot.IsZero() {
+		record.Slot = &job.Slot
+	}
+	if e := c.history.checkpoint(record); e != nil {
 		c.persistenceError(fmt.Errorf(vaulticT("historique non enregistré : %w"), e))
+		return record, false
 	}
 	c.notifyRecord(record)
 	c.changed()
-	return record
+	return record, true
 }
 
 func (c *vaulticCoordinator) notifyRecord(r vaulticRunRecord) {
@@ -358,6 +363,9 @@ func (c *vaulticCoordinator) notifyRecord(r vaulticRunRecord) {
 			fmt.Sprintf(vaulticT("Profil « %s » : instantané %s enregistré."), r.Profile, r.SnapshotID))
 	case vaulticStatusFailure:
 		c.notifier.Notify(vaulticNotifyFailed, r.ID, vaulticT("Sauvegarde en échec"),
+			fmt.Sprintf(vaulticT("Profil « %s » : %s"), r.Profile, r.Summary))
+	case vaulticStatusInterrupted:
+		c.notifier.Notify(vaulticNotifyFailed, r.ID, vaulticT("Sauvegarde interrompue"),
 			fmt.Sprintf(vaulticT("Profil « %s » : %s"), r.Profile, r.Summary))
 	case vaulticStatusSkipped:
 		c.notifier.Notify(vaulticNotifySkipped, r.ID, vaulticT("Sauvegarde ignorée"),
@@ -480,11 +488,16 @@ func (c *vaulticCoordinator) tickProfile(profile vaulticBackupProfile, now time.
 		return false
 	}
 	finishSkipped := func(reason string) {
-		c.recordSkipped(job, reason)
+		// Waiting for credentials is not terminal; an actual skip must be
+		// durable before its schedule anchor can be advanced.
+		if _, saved := c.recordSkipped(job, reason); !saved {
+			return
+		}
 		c.mu.Lock()
 		if plan.Slot.After(st.Handled) {
 			st.Handled = plan.Slot
 		}
+		st.Overdue = false
 		c.mu.Unlock()
 		if c.env.SaveSlot != nil {
 			c.persistenceError(c.env.SaveSlot(profile.Name, plan.Slot))
