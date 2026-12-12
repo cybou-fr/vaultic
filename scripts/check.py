@@ -5,6 +5,8 @@
     py scripts/check.py --quick    format, vet and a fast subset of the tests
     py scripts/check.py --no-race  everything except the race detector
     py scripts/check.py --no-build everything except building dist/
+    py scripts/check.py --full-engine  add upstream-wide vet and tests
+    py scripts/check.py --release      native toolchain, full engine, race, build, vulnerability scan
 
 Formatting is checked on the file content with line endings normalised, so a
 Windows checkout with CRLF endings (core.autocrlf) is judged like the commit
@@ -13,7 +15,10 @@ that Vaultic embeds is left as it is upstream.
 """
 import argparse
 import glob
+import json
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -48,7 +53,11 @@ def environment():
 def run(name, args, env, results):
     print(f"\n== {name}\n+ {' '.join(args)}", flush=True)
     start = time.time()
-    code = subprocess.run(args, cwd=ROOT, env=env).returncode
+    try:
+        code = subprocess.run(args, cwd=ROOT, env=env).returncode
+    except OSError as exc:
+        print(f"BLOCKED: {exc}")
+        code = 1
     results.append((name, code == 0, time.time() - start))
     return code == 0
 
@@ -74,25 +83,75 @@ def check_format(env, results):
     return not bad
 
 
+def test_driver_enabled(goflags):
+    """Recognise ci in Go's global build tags, including comma-separated tags."""
+    args = shlex.split(goflags)
+    for i, arg in enumerate(args):
+        if arg == "-tags" and i + 1 < len(args):
+            tags = args[i + 1]
+        elif arg.startswith("-tags="):
+            tags = arg[len("-tags="):]
+        else:
+            continue
+        if "ci" in re.split(r"[,\s]+", tags):
+            return True
+    return False
+
+
+def native_release_environment(env):
+    """Reject headless and cross-target environments for native verification."""
+    fields = ["CGO_ENABLED", "GOFLAGS", "GOOS", "GOARCH", "GOHOSTOS", "GOHOSTARCH"]
+    try:
+        proc = subprocess.run(["go", "env", "-json", *fields], cwd=ROOT, env=env,
+                              capture_output=True, text=True, check=True)
+        config = json.loads(proc.stdout)
+        if config["CGO_ENABLED"] != "1":
+            return "CGO_ENABLED must be 1 for native release checks."
+        if test_driver_enabled(config["GOFLAGS"]):
+            return "Remove the Fyne ci test-driver tag from GOFLAGS."
+        if (config["GOOS"], config["GOARCH"]) != (config["GOHOSTOS"], config["GOHOSTARCH"]):
+            return "Release verification must target the native host OS and architecture."
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError) as exc:
+        return f"Cannot determine native Go environment: {exc}"
+    return ""
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--quick", action="store_true", help="format, vet and a fast subset of the tests")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--quick", action="store_true", help="format, vet and a fast subset of the tests")
+    modes.add_argument("--full-engine", action="store_true", help="also vet and test the entire embedded engine")
+    modes.add_argument("--release", action="store_true", help="native full-engine, race, build and vulnerability checks")
     parser.add_argument("--no-race", action="store_true", help="skip the race detector")
     parser.add_argument("--no-build", action="store_true", help="skip building dist/")
     args = parser.parse_args()
 
+    if args.release and (args.no_race or args.no_build):
+        parser.error("--release cannot skip the race detector or native build")
     env = environment()
+    if args.release:
+        problem = native_release_environment(env)
+        if problem:
+            print("BLOCKED: " + problem)
+            return 1
     results = []
+    if args.release:
+        run("module verification", ["go", "mod", "verify"], env, results)
     check_format(env, results)
     run("go vet", ["go", "vet", "./cmd/restic"], env, results)
     if args.quick:
         run("tests (quick subset)", ["go", "test", "./cmd/restic", "-run", QUICK_TESTS, "-count=1"], env, results)
     else:
         run("tests", ["go", "test", "./cmd/restic", "-run", "^TestVaultic", "-count=1"], env, results)
+        if args.full_engine or args.release:
+            run("full engine vet", ["go", "vet", "./..."], env, results)
+            run("full engine tests", ["go", "test", "./...", "-count=1"], env, results)
         if not args.no_race:
             run("race detector", ["go", "test", "-race", "./cmd/restic", "-run", "^TestVaultic", "-count=1"], env, results)
         if not args.no_build:
             run("build", [sys.executable, "scripts/build.py"], env, results)
+        if args.release:
+            run("vulnerability scan", ["govulncheck", "./..."], env, results)
 
     print("\n== summary")
     for name, ok, seconds in results:
@@ -101,7 +160,11 @@ def main():
     if failed:
         print("\nFailed:", ", ".join(failed))
         return 1
-    print("\nAll checks passed.")
+    print("\nAll selected checks passed.")
+    if not args.release:
+        print("This is not a native release verification.")
+    else:
+        print("Manual native UI, installation and recovery acceptance remain required.")
     return 0
 
 
