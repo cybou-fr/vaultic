@@ -3,6 +3,14 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Test de restauration": "Restore test",
+	"Test interrompu : résultat inconnu. Un dossier temporaire peut subsister.": "Test interrupted: outcome unknown. A temporary folder may remain.",
+	"Tester la restauration de ce fichier…": "Test restoration of this file…",
+	"Historique local des sauvegardes, de la conservation et des tests de restauration.": "Local history of backups, retention and restore tests.",
+	"Seul le fichier testé a été vérifié ; ce résultat ne garantit pas la restauration complète.": "Only the tested file was verified; this result does not guarantee a full restoration.",
+	"Le test de restauration n'a pas abouti. Consultez le journal technique.": "The restore test did not complete successfully. Check the technical log.",
+	"Un seul fichier sera restauré dans un dossier temporaire, vérifié puis supprimé. En cas d'interruption brutale, une copie temporaire peut subsister. Aucun fichier source ne sera modifié.": "One file will be restored to a temporary folder, verified and deleted. An abrupt interruption may leave a temporary copy. No source file will be changed.",
+	"Impossible d'enregistrer le résultat du test : %w": "Cannot save the test result: %w",
 	"Sélectionnez un seul fichier ordinaire pour le test de restauration.": "Select one regular file for the restore test.",
 	"Le fichier de test doit être ordinaire et ne pas dépasser 64 Mio.": "The sample file must be regular and at most 64 MiB.",
 	"Le fichier de test est absent de cet instantané.": "The sample file is missing from this snapshot.",
@@ -38,7 +46,6 @@ var vaulticEnglish = map[string]string{
 	"Aucun fichier trouvé dans les instantanés parcourus.": "No files found in the searched snapshots.",
 	"Ouvrir cette version": "Open this version",
 	"Détails et comparaison": "Details and comparison",
-	"Historique local des sauvegardes et des opérations de conservation.": "Local history of backups and retention operations.",
 	"Ouvrir le dossier restauré": "Open restored folder",
 	"La restauration est terminée. Vérifiez les fichiers dans le dossier suivant :": "Restoration is complete. Check the files in the following folder:",
 	"Consultez le détail et le journal technique, puis vérifiez l'accès au dépôt avant de réessayer.": "Read the details and technical log, then check repository access before retrying.",

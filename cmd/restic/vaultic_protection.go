@@ -74,7 +74,7 @@ func (s vaulticProtectionState) label() string {
 
 func vaulticLatestBackupStatus(records []vaulticRunRecord) string {
 	for _, r := range records {
-		if r.Trigger == vaulticTriggerRetention {
+		if !vaulticBackupTrigger(r.Trigger) {
 			continue
 		}
 		if r.Status == vaulticStatusSuccess && !vaulticConfirmedBackup(r) {

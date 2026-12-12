@@ -78,7 +78,7 @@ func newVaulticActivityController(history *vaulticHistoryStore) *vaulticActivity
 			r := c.visible[id]
 			label := obj.(*widget.Label)
 			label.Truncation = fyne.TextTruncateEllipsis
-			label.SetText(vaulticFormatMoment(r.Started, time.Local) + " · " + vaulticStatusLabel(r.Status) + " · " + r.Profile)
+			label.SetText(vaulticFormatMoment(r.Started, time.Local) + " · " + vaulticStatusLabel(r.Status) + " · " + vaulticTriggerLabel(r.Trigger) + " · " + r.Profile)
 		},
 	)
 	c.list.OnSelected = func(id widget.ListItemID) {
@@ -103,7 +103,7 @@ func newVaulticActivityController(history *vaulticHistoryStore) *vaulticActivity
 	details.SetMinSize(fyne.NewSize(0, 100))
 	c.Content = container.NewBorder(
 		container.NewVBox(
-			vaulticWrappedLabel(vaulticT("Historique local des sauvegardes et des opérations de conservation.")),
+			vaulticWrappedLabel(vaulticT("Historique local des sauvegardes, de la conservation et des tests de restauration.")),
 			c.search, c.status, c.count,
 		),
 		vaulticSurface(details), nil, nil, c.list,
@@ -114,6 +114,16 @@ func newVaulticActivityController(history *vaulticHistoryStore) *vaulticActivity
 
 // Advice depends only on recorded outcomes, not on guesses about the cause.
 func vaulticActivityAdvice(r vaulticRunRecord) string {
+	if r.Trigger == vaulticTriggerVerification {
+		switch r.Status {
+		case vaulticStatusSuccess:
+			return vaulticT("Seul le fichier testé a été vérifié ; ce résultat ne garantit pas la restauration complète.")
+		case vaulticStatusInterrupted:
+			return vaulticT("Test interrompu : résultat inconnu. Un dossier temporaire peut subsister.")
+		case vaulticStatusFailure:
+			return vaulticT("Le test de restauration n'a pas abouti. Consultez le journal technique.")
+		}
+	}
 	switch r.Status {
 	case vaulticStatusFailure:
 		return vaulticT("Consultez le détail et le journal technique, puis vérifiez l'accès au dépôt avant de réessayer.")

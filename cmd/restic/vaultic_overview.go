@@ -41,7 +41,7 @@ func (action vaulticOverviewAction) presentation() (label, hint string) {
 // vaulticOverviewLastAttempt reports backup history, not maintenance activity.
 func vaulticOverviewLastAttempt(records []vaulticRunRecord, loc *time.Location) string {
 	for _, record := range records {
-		if record.Trigger == vaulticTriggerRetention {
+		if !vaulticBackupTrigger(record.Trigger) {
 			continue
 		}
 		status := record.Status

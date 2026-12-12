@@ -28,6 +28,9 @@ type vaulticSnapshotsHooks struct {
 	Window           fyne.Window
 	App              fyne.App
 	ActiveRepository func() string
+	DepotID          func(string) string
+	ResticID         func(string) string
+	History          *vaulticHistoryStore
 	UpdateActions    func()
 	// Run runs an engine operation through the single gate.
 	Run func(title string, fn func(context.Context, global.Options) error)

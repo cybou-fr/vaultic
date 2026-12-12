@@ -419,6 +419,9 @@ func vaulticMain(startHidden bool) {
 		Window:           w,
 		App:              a,
 		ActiveRepository: func() string { return repos.Active() },
+		DepotID: func(repo string) string { return vaulticConfiguredDepotID(saved.Depots, repo) },
+		ResticID: func(repo string) string { return vaulticConfiguredResticID(saved.Depots, repo) },
+		History: historyStore,
 		UpdateActions:    func() { updateActions() },
 		Run:              func(title string, fn func(context.Context, global.Options) error) { run(title, fn) },
 		RunWithDepot: func(title string, fn func(context.Context, global.Options) error, done func() error) {

@@ -17,6 +17,7 @@ const (
 	vaulticTriggerManual    = "manual"
 	vaulticTriggerScheduled = "scheduled"
 	vaulticTriggerRetention = "retention"
+	vaulticTriggerVerification = "verification"
 
 	vaulticStatusSuccess     = "success"
 	vaulticStatusFailure     = "failure"
@@ -27,7 +28,7 @@ const (
 
 	vaulticHistoryLimit   = 300 // records kept in total
 	vaulticSummaryLimit   = 200 // characters of an error summary
-	vaulticHistoryVersion = 3
+	vaulticHistoryVersion = 4
 )
 
 // vaulticRunRecord is one line of execution history. It never contains the
@@ -81,6 +82,9 @@ func vaulticTriggerLabel(trigger string) string {
 	}
 	if trigger == vaulticTriggerRetention {
 		return vaulticT("Conservation")
+	}
+	if trigger == vaulticTriggerVerification {
+		return vaulticT("Test de restauration")
 	}
 	return vaulticT("Manuelle")
 }
@@ -180,7 +184,11 @@ func (h *vaulticHistoryStore) load() (err error) {
 	for _, r := range file.Records {
 		if r.Status == vaulticStatusRunning {
 			r.Status = vaulticStatusInterrupted
-			r.Summary = vaulticT("Sauvegarde interrompue ; vérifiez le résultat dans le dépôt.")
+			if r.Trigger == vaulticTriggerVerification {
+				r.Summary = vaulticT("Test interrompu : résultat inconnu. Un dossier temporaire peut subsister.")
+			} else {
+				r.Summary = vaulticT("Sauvegarde interrompue ; vérifiez le résultat dans le dépôt.")
+			}
 		}
 		r.Summary = vaulticSanitizeSummary(r.Summary, nil)
 		h.records = append(h.records, r)
@@ -321,7 +329,7 @@ func (h *vaulticHistoryStore) Recent(profile string, n int) []vaulticRunRecord {
 // vaulticConfirmedBackup excludes maintenance records and unconfirmed snapshots.
 // Older history may not contain a trigger, but must contain a snapshot ID.
 func vaulticConfirmedBackup(r vaulticRunRecord) bool {
-	return r.Status == vaulticStatusSuccess && r.Trigger != vaulticTriggerRetention && r.SnapshotID != ""
+	return r.Status == vaulticStatusSuccess && vaulticBackupTrigger(r.Trigger) && r.SnapshotID != ""
 }
 
 // LastSuccess returns the latest confirmed backup of a profile.
@@ -439,6 +447,30 @@ func (h *vaulticHistoryStore) RecentForIdentity(profileID, depotID string, n int
 func (h *vaulticHistoryStore) LastSuccessForIdentity(profileID, depotID string, nativeID ...string) (vaulticRunRecord, bool) {
 	for _, r := range h.RecentForIdentity(profileID, depotID, vaulticHistoryLimit, nativeID...) {
 		if vaulticConfirmedBackup(r) {
+			return r, true
+		}
+	}
+	return vaulticRunRecord{}, false
+}
+
+
+// Only known backup triggers (including legacy empty trigger) count as
+// backup attempts or successful backup evidence.
+func vaulticBackupTrigger(trigger string) bool {
+	return trigger == "" || trigger == vaulticTriggerManual || trigger == vaulticTriggerScheduled
+}
+
+func (h *vaulticHistoryStore) LastSampleForSnapshot(depotID, nativeID, snapshotID string) (vaulticRunRecord, bool) {
+	if !vaulticValidIdentity(depotID) || !vaulticValidResticID(nativeID) || !vaulticFullSnapshotID.MatchString(snapshotID) {
+		return vaulticRunRecord{}, false
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	_ = h.load()
+	for i := len(h.records) - 1; i >= 0; i-- {
+		r := h.records[i]
+		if r.Trigger == vaulticTriggerVerification && r.DepotID == depotID &&
+			r.ResticID == nativeID && r.SnapshotID == snapshotID {
 			return r, true
 		}
 	}
