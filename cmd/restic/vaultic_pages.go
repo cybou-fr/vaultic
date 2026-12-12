@@ -33,6 +33,7 @@ type vaulticOverviewParts struct {
 	Repository                 fyne.CanvasObject
 	RecentRun                  fyne.CanvasObject
 	RecentSnapshot             fyne.CanvasObject
+	NextStep                   fyne.CanvasObject
 	StartBackup, Setup         *widget.Button
 	ViewSnapshots, ViewStorage *widget.Button
 }
@@ -53,9 +54,13 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 			vaulticStatCard(vaulticT("DERNIÈRE SAUVEGARDE RÉUSSIE"), p.RecentRun),
 		),
 	)
+	nextStep := vaulticSurface(container.NewVBox(
+		vaulticHeading(vaulticT("Prochaine étape"), 19),
+		p.NextStep, p.StartBackup,
+	))
 	return container.NewVScroll(container.NewPadded(container.NewVBox(
 		vaulticHeading(vaulticT("Vue d’ensemble"), 26),
-		container.NewHBox(p.StartBackup, p.Setup, p.ViewStorage), statGrid, snapshotOverview,
+		nextStep, statGrid, container.NewGridWithColumns(2, p.Setup, p.ViewStorage), snapshotOverview,
 	)))
 }
 

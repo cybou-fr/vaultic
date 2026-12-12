@@ -241,6 +241,15 @@ var vaulticEnglish = map[string]string{
 	"Configuration Swift invalide":                            "Invalid Swift configuration",
 	"Configurer l'accès du dépôt…":                            "Configure repository access…",
 	"Configurer le dépôt":                                     "Configure the repository",
+
+	"Prochaine étape": "Next step",
+
+	"Choisissez où conserver vos sauvegardes.": "Choose where to keep your backups.",
+
+	"Ajoutez les fichiers et dossiers que vous souhaitez protéger.": "Add the files and folders you want to protect.",
+
+	"Lancez une sauvegarde du profil sélectionné vers le dépôt actif.": "Back up the selected profile to the active repository.",
+
 	"Confirmer la restauration":                               "Confirm the restore",
 	"Connecter ":                                              "Connect ",
 	"Connecté":                                                "Connected",

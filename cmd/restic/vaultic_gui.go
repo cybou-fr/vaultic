@@ -208,7 +208,7 @@ func vaulticMain(startHidden bool) {
 	var profiles *vaulticProfilesController
 	var retention *vaulticRetentionController
 	recentRunValue := widget.NewLabelWithStyle(vaulticT("Aucune"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	recentRunValue.Truncation = fyne.TextTruncateEllipsis
+	recentRunValue.Wrapping = fyne.TextWrapWord
 	var maintenance *vaulticMaintenanceController
 
 	var repos *vaulticRepositoriesController
@@ -397,8 +397,28 @@ func vaulticMain(startHidden bool) {
 	maintenance = newVaulticMaintenanceController(vaulticMaintenanceHooks{Run: run})
 
 	actionButtons = []*widget.Button{repos.Verify, repos.EditAuth, repos.ClearAuth, profiles.AddFolder, profiles.AddFile, snapshots.Refresh, maintenance.Check, maintenance.Analyze, profiles.New, profiles.Rename, profiles.Duplicate, profiles.Delete, profiles.Exclusions, profiles.Preview}
+	startBackup := widget.NewButtonWithIcon(vaulticT("Préparer une sauvegarde"), theme.MediaPlayIcon(), nil)
+	startBackup.Importance = widget.HighImportance
+	setupButton := widget.NewButtonWithIcon(vaulticT("Configurer le dépôt"), theme.SettingsIcon(), nil)
+	overviewHint := vaulticWrappedLabel("")
+	overviewAction := func() vaulticOverviewAction {
+		return vaulticNextOverviewAction(repos.Active() != "", len(profiles.Sources()) > 0, repos.Password.Text != "")
+	}
+	refreshOverview := func() {
+		action := overviewAction()
+		label, hint := action.presentation()
+		startBackup.SetText(label)
+		overviewHint.SetText(hint)
+		vaulticSetButtonEnabled(startBackup, !busy.Load())
+		if action == vaulticOverviewSetup || action == vaulticOverviewPassword {
+			setupButton.Hide()
+		} else {
+			setupButton.Show()
+		}
+	}
 	updateActions = func() {
 		refreshRecentBackup()
+		refreshOverview()
 		if len(profiles.Sources()) == 0 {
 			profiles.Empty.Show()
 		} else {
@@ -422,15 +442,14 @@ func vaulticMain(startHidden bool) {
 	}
 	// Every page has one purpose. Operations still invoke the original Go
 	// restic engine; this shell only changes presentation and navigation.
-	startBackup := widget.NewButtonWithIcon(vaulticT("Préparer une sauvegarde"), theme.MediaPlayIcon(), nil)
-	startBackup.Importance = widget.HighImportance
-	setupButton := widget.NewButtonWithIcon(vaulticT("Configurer le dépôt"), theme.SettingsIcon(), nil)
+
 	viewSnapshots := widget.NewButtonWithIcon(vaulticT("Voir les instantanés"), theme.HistoryIcon(), nil)
 	viewStorage := widget.NewButtonWithIcon(vaulticT("Espace de stockage"), theme.StorageIcon(), nil)
 	overviewPage := vaulticOverviewPage(vaulticOverviewParts{
 		SourceCount: profiles.CountValue, SnapshotCount: snapshots.CountValue, Repository: repos.Value,
 		RecentRun: recentRunValue, RecentSnapshot: snapshots.RecentValue,
 		StartBackup: startBackup, Setup: setupButton, ViewSnapshots: viewSnapshots, ViewStorage: viewStorage,
+		NextStep: overviewHint,
 	})
 	repositoriesPage := vaulticRepositoriesPage(vaulticRepositoriesParts{
 		SavedList: repos.ListBox, ActiveRepository: repos.Value, Password: repos.Password,
@@ -548,20 +567,29 @@ func vaulticMain(startHidden bool) {
 	nav := vaulticNewNavigation(pages)
 	navigate := nav.Navigate
 	setupButton.OnTapped = func() { navigate(vaulticPageRepositories) }
-	startBackup.OnTapped = func() { navigate(vaulticPageBackup) }
+	startBackup.OnTapped = func() {
+		if busy.Load() {
+			return
+		}
+		switch overviewAction() {
+		case vaulticOverviewSetup, vaulticOverviewPassword:
+			navigate(vaulticPageRepositories)
+		case vaulticOverviewSources:
+			navigate(vaulticPageBackup)
+		case vaulticOverviewRun:
+			backup.Launch(vaulticTriggerManual, profiles.Current().Name, time.Time{}, false)
+		}
+	}
 	viewSnapshots.OnTapped = func() { navigate(vaulticPageSnapshots) }
 	viewStorage.OnTapped = func() { navigate(vaulticPageStorage) }
 	statusBar := panel.Bar()
-	if repos.Active() == "" {
-		navigate(vaulticPageRepositories)
-	} else {
-		navigate(vaulticPageOverview)
-	}
+	navigate(vaulticPageOverview)
 	windowContent = container.NewBorder(nil, container.NewPadded(statusBar), nav.Sidebar, nil, nav.Pages)
 	repos.Refresh()
 	repos.LoadRemembered()
 	profiles.Refresh()
 	refreshRecentBackup()
+	refreshOverview()
 	w.SetContent(windowContent)
 	windowShown := false
 	reveal := func() {
