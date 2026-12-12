@@ -11,3 +11,18 @@
 These are deterministic tests on synthetic data. Physical removal of a disk,
 forced process termination, real disk exhaustion and network faults remain
 outside this verified set.
+
+## Pending verification after the reliability and UX changes
+
+| Scenario | Added or updated | Verification status |
+| --- | --- | --- |
+| Maintenance is not backup evidence | History lookup regression | Isolated behavior checked; repository test pending |
+| Failed history append and rename | History rollback regression | Isolated behavior checked; repository test pending |
+| Credential removal failure / address replacement | Credential regressions | Address guard checked with stubbed dependencies; native credential store pending |
+| Terminal skip persistence and restart | Recovery regressions | Ordering model checked; repository test pending |
+| Next action on Overview | Pure next-action test | Pure Go logic checked with localization stub; native interface pending |
+
+The remote-editing environment could not clone the full repository or build
+the native application. Its isolated Linux Go 1.23.2 checks are not a full
+Vaultic build, a race run of Vaultic, or evidence that these commits pass the
+repository suite. Run the actual tests at the current main revision.

@@ -1,0 +1,182 @@
+# Vaultic — local engineering and UX handoff
+
+## Objective
+
+Finish the reliability milestone for the next beta and make Vaultic understandable to
+non-specialist users. Work on main only. No CI, GitHub Actions, forced pushes,
+mandatory server or telemetry. Keep Go, Fyne and the embedded restic engine.
+Preserve existing repository compatibility, French and English localization,
+and explicit confirmation of destructive actions. Never use real user backups
+for tests. Publication requires owner approval.
+
+Recent work: 8de01aa, c13e0b6, c1c8095, de22bf2 and the following handoff commit.
+Verify the current HEAD; do not redo these changes. The remote editor verified
+only isolated Go behavior using stubs and could not clone or compile the full
+repository. Native application and integrated tests are mandatory before any release.
+
+## P0 — Native toolchain and current baseline
+
+1. Inspect git status, HEAD, go version, go env, C toolchain and existing
+   repository instructions. Preserve unrelated work. Obtain approval for any
+   new external download required by project policy.
+2. Remove test-driver settings (CGO_ENABLED=0, GOFLAGS=-tags=ci) from native
+   release environment. Find/install an approved compatible Windows C compiler.
+3. Run gofmt on changed Go files, including English catalog alignment. Run
+   py scripts/check.py, go mod verify, go test -race ./cmd/restic -run "^TestVaultic"
+   -count=1, py scripts/build.py and start the executable.
+4. Execute the new regression tests by name; confirm the entire Vaultic suite
+   passes. Review all failures, including legacy tests that intentionally
+   constructed synthetic successful records without snapshot IDs. Do not
+   weaken the production requirement for confirmed backup evidence.
+5. Inspect current govulncheck output for native and headless configurations.
+   Record vulnerability ID, module/version, reachable call stack, fix and
+   actual release applicability. Remediate reachable release blockers.
+
+## P0 — Complete crash recovery and identities
+
+- Keep the existing running/final checkpoint and terminal-skip ordering.
+  Verify recovery information cannot be evicted by the 300-record history
+  limit. Maintain reconciliation metadata separately if needed.
+- Ensure recovery of unresolved slot-persistence errors is durable and not
+  lost when an unrelated operation succeeds. Distinguish pending credential
+  waits from terminal skips. Bound persistence-failure retry frequency.
+- Exercise real process termination with subprocess barriers at before
+  checkpoint, after checkpoint, during repository writes, after snapshot
+  creation, after final history and before schedule persistence. Do not
+  guarantee exactly-once or claim that interrupted means no snapshot exists.
+- Investigate cancellation before worker initialization and shutdown waiting
+  for a worker that needs fyne.DoAndWait; use deterministic tests.
+- Introduce stable profile and configured-repository identifiers with a
+  versioned migration, preserving existing settings. Never use display
+  names or editable URLs as sole identity. Distinguish an address edit from
+  a replacement of the actual restic repository using its verified ID.
+- Correct retention ownership with stable profile tags on new snapshots.
+  Reproduce two profiles with identical source paths and different exclusions.
+  Never automatically attribute legacy/foreign untagged snapshots to a
+  profile. Keep preview, revalidation, explicit confirmation and separate
+  prune. Test profile rename, duplicate and delete/recreate.
+- Complete credential lifecycle tests: real OS-store deletion failure,
+  settings failure after deletion, failed rollback when enabling remembering,
+  unavailable credential store, inactive scheduled target, stale credential
+  references, changed address and forgotten repository with dependent
+  schedules. A failed operation must not produce a success message.
+- Use synthetic secrets to test raw and encoded credential leakage in all
+  settings, logs, history, reports and UI errors.
+
+## P0 — Restore safety and integrity
+
+Reproduce path-containment risks before altering upstream code. Test empty
+target validation, reparse points, junctions, target substitution, symlinks,
+reserved names, case/Unicode collisions, target/repository overlap, write
+failures, cancellation and insufficient space. Keep the existing safe
+restore-to-empty-directory default. Test with disposable repositories only.
+
+Extend fault injection beyond pack writes: read, index, snapshot commit,
+network interruptions, cancelled upload/restore, disk full and maintenance.
+Check previously valid snapshots byte-for-byte, source integrity, repository
+checks and truthful reporting. Use a disposable device for physical unplug
+tests; never disconnect real backups or production storage.
+
+## P1 — Lifecycle, upstream, transport and distribution
+
+- Share operation lifecycle mechanisms gradually. Keep one engine operation
+  at a time; reject stale progress callbacks. Verify cancellation/shutdown
+  in real UI and ensure no UI-thread deadlock. Use typed results.
+- Restore missing upstream fixtures where permitted. Compare full go vet
+  and go test with the official restic revision using the same toolchain.
+  Classify upstream failures individually and correct Vaultic regressions.
+  Add explicit full-engine and release modes to the local check script.
+- Verify restic interoperability in both directions with an official
+  approved binary: init, backup, read, restore, check, Unicode and tags.
+- Bound probe goroutines when backend ignores cancellation. Unify TLS
+  policy, support private CA securely; never bypass certificate verification.
+- Test SFTP, GCS emulator, TLS REST, existing S3/REST/Azure emulators and
+  interruptions. Distinguish emulator from real cloud results.
+- Native long-running scheduler/tray soak: multiple profiles/depositories,
+  cancellation, sleep/wake, DST, clock rollback, idle CPU, heap, handles
+  and goroutines. Record actual completed run lengths.
+- Test clean Windows install, upgrade from 0.6.0-beta, portable drive-letter
+  changes, credentials, autostart, uninstall, license files and hashes.
+  No claim of signing or SmartScreen verification without actual evidence.
+
+## UX — Make protection understandable
+
+Keep the existing Fyne visual language (dark midnight surfaces, aqua accent),
+but prioritize clarity over decoration. No engine rewrite or mock-only UI.
+First launch now opens Overview, with a contextual action: configure storage,
+add sources, enter password, or start a backup. Verify these states in the
+native application, including an edited password and switched profile/repo.
+
+### UX-01 — Overview / protection
+
+Build a protection-centered summary showing every profile with its intended
+repository, last confirmed backup, last attempt and next schedule. Distinguish
+configured, running, overdue, waiting, failed, interrupted, incomplete and
+no evidence. A successful retention or connection probe is not backup evidence.
+A historic successful backup does not prove a snapshot still exists: distinguish
+last recorded backup from currently verified snapshot and restore evidence.
+Never show a global healthy state solely because a repository is connected.
+
+Use one primary action and secondary contextual actions. Make active profile
+and destination unambiguous. Surface persistence warnings on Overview, not
+just the automation page. Avoid showing a password or endpoint credentials.
+
+### UX-02 — First backup flow
+
+Guide 1) destination, 2) source folders/files, 3) repository password,
+4) review, 5) backup, 6) result and restore verification. Reuse existing
+controllers. Let the user resume setup and recover from a failed step without
+losing input. Explain where the data goes, password loss consequences and
+that scheduling requires the Vaultic process to run. No automatic backup
+until the user explicitly starts it.
+
+### UX-03 — Restore flow
+
+Make Restore a clearly named navigation entry (not hidden under technical
+terminology). Guide snapshot selection, file selection, safe empty destination,
+review, progress and result. Show what was and was not restored. Offer
+opening the restored folder after confirmed completion. No original-location
+overwrite or automatic deletion in this milestone.
+
+### UX-04 — Profiles and scheduling
+
+Clearly distinguish manual target from pinned schedule target. Show pending,
+blocked or overdue state and one meaningful remedy. Do not silently redirect
+when a repository is edited or forgotten. Show schedule/credential dependencies
+before the user removes a configuration. A profile list should support finding
+and editing a profile without unnecessary dialogs.
+
+### UX-05 — Information architecture and visual verification
+
+Keep protection, backup, restore, repositories, activity and settings easy
+to find. Group integrity/storage maintenance under advanced operations without
+removing existing capabilities. Use distinct icons and consistent button
+hierarchy; destructive actions must not resemble primary backup actions.
+Use readable wrapped labels, consistent spacing, accessible focus and status
+text (not color alone). Keep French and English equally usable.
+
+Capture actual native screenshots before and after changes at 100%, 125%,
+150% and 200% Windows display scaling and at the minimum supported window
+size. Test keyboard-only navigation, focus visibility, resize, long paths,
+French/English text, busy state, cancellation, empty/failure/interruption
+states. Inspect the screenshots visually; do not treat headless rendering
+as native evidence. Prefer reusable Fyne components and actual working
+interactions rather than a sweeping visual rewrite.
+
+### UX acceptance scenarios
+
+A new user can configure and launch a first backup without consulting docs;
+a returning user can identify last recorded protection and upcoming jobs;
+a failed backup has a useful next action; a user can restore a selected file
+without risking an overwrite. Verify the four journeys manually with native
+screenshots and regression tests where feasible.
+
+## Execution and reporting
+
+Begin with toolchain, formatting, new regressions and vulnerability triage.
+Then implement remaining P0 issues and UX Overview/first-backup/restore
+improvements in small tested commits. Continue independent work when hardware
+or downloads block a task. Update TEST_MATRIX.md and ROADMAP.md with actual
+evidence. Do not repeat the audit instead of implementing fixes. Report
+starting/final SHA, commits, commands, PASS/FAIL/SKIP/BLOCKED, concrete
+screenshots, remaining risks and release readiness. Do not publish a release.

@@ -20,3 +20,20 @@ the starting revision and local verification limits.
 Work stays on main. Release publication requires the owner’s approval and
 evidence for the acceptance gates, including race detection, fault injection,
 secret regression tests, dependency review, interoperability and installation.
+
+## Continuation after the reliability and UX changes
+
+The following changes are in main, but their integrated and native regression
+checks remain pending:
+
+- `8de01aa`: rollback failed history writes; distinguish actual backup
+  evidence from successful retention; show persisted backup evidence on Overview.
+- `c13e0b6`: preserve the remembered flag when secret deletion fails; prevent
+  implicit credential rebinding after an address change.
+- `c1c8095`: persist terminal skipped slots before advancing schedules;
+  explicitly display interrupted runs.
+- `de22bf2`: guide the next backup step from Overview, including first launch.
+
+See [LOCAL_AGENT_TASKS.md](LOCAL_AGENT_TASKS.md) for the next implementation and
+native acceptance work. Do not mark the milestone or publish a release on
+the strength of isolated tests or static inspection alone.

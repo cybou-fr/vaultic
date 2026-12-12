@@ -442,7 +442,6 @@ func vaulticMain(startHidden bool) {
 	}
 	// Every page has one purpose. Operations still invoke the original Go
 	// restic engine; this shell only changes presentation and navigation.
-
 	viewSnapshots := widget.NewButtonWithIcon(vaulticT("Voir les instantanés"), theme.HistoryIcon(), nil)
 	viewStorage := widget.NewButtonWithIcon(vaulticT("Espace de stockage"), theme.StorageIcon(), nil)
 	overviewPage := vaulticOverviewPage(vaulticOverviewParts{
@@ -566,6 +565,8 @@ func vaulticMain(startHidden bool) {
 	stopFocusFollow = vaulticKeepFocusVisible(w, append([]*container.Scroll{overviewPage, storagePage, checkPage, repositoriesPage, settingsPage}, backupScrolls...))
 	nav := vaulticNewNavigation(pages)
 	navigate := nav.Navigate
+	// Password entry changes do not otherwise refresh the overview's CTA.
+	repos.Password.OnChanged = func(string) { refreshOverview() }
 	setupButton.OnTapped = func() { navigate(vaulticPageRepositories) }
 	startBackup.OnTapped = func() {
 		if busy.Load() {
