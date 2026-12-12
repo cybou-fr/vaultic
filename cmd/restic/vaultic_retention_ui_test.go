@@ -223,3 +223,29 @@ func TestVaulticSnapshotDeletionIsReachableOnlyFromTheRetentionCode(t *testing.T
 		}
 	}
 }
+
+func TestVaulticRetentionReviewRejectsContextChangesAfterConfirmation(t *testing.T) {
+	p := vaulticRetentionPreview{
+		Profile: "Documents", Repository: "local:/repo-a", Policy: vaulticRetention{KeepLast: 2},
+		Fingerprint: "review-a", CreatedAt: time.Now(),
+	}
+	if !vaulticRetentionReviewCurrent(&p, p, p.Policy, p.Profile, p.Repository) {
+		t.Fatal("unchanged review refused")
+	}
+	if vaulticRetentionReviewCurrent(nil, p, p.Policy, p.Profile, p.Repository) ||
+		vaulticRetentionReviewCurrent(&p, p, p.Policy, "Other", p.Repository) ||
+		vaulticRetentionReviewCurrent(&p, p, p.Policy, p.Profile, "local:/repo-b") ||
+		vaulticRetentionReviewCurrent(&p, p, vaulticRetention{KeepLast: 3}, p.Profile, p.Repository) {
+		t.Fatal("stale confirmation accepted")
+	}
+	newPreview := p
+	newPreview.CreatedAt = p.CreatedAt.Add(time.Second)
+	if vaulticRetentionReviewCurrent(&newPreview, p, p.Policy, p.Profile, p.Repository) {
+		t.Fatal("a replaced preview must require a new confirmation")
+	}
+	newPreview = p
+	newPreview.Fingerprint = "review-b"
+	if vaulticRetentionReviewCurrent(&newPreview, p, p.Policy, p.Profile, p.Repository) {
+		t.Fatal("a different preview must require a new confirmation")
+	}
+}

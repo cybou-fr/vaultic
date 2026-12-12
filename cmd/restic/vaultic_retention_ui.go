@@ -268,7 +268,20 @@ func (c *vaulticRetentionController) confirmApply() {
 	}, c.hooks.Window)
 }
 
+// vaulticRetentionReviewCurrent is checked again after the confirmation dialog.
+func vaulticRetentionReviewCurrent(preview *vaulticRetentionPreview, reviewed vaulticRetentionPreview, policy vaulticRetention, profile, repository string) bool {
+	return preview != nil && preview.Fingerprint == reviewed.Fingerprint &&
+		preview.CreatedAt.Equal(reviewed.CreatedAt) && policy == reviewed.Policy &&
+		profile == reviewed.Profile && repository == reviewed.Repository
+}
+
 func (c *vaulticRetentionController) apply(reviewed vaulticRetentionPreview) {
+	policy, err := c.policy()
+	if err != nil || !vaulticRetentionReviewCurrent(c.preview, reviewed, policy, c.hooks.Profile().Name, c.hooks.Repository()) {
+		c.invalidate()
+		dialog.ShowInformation(vaulticT("Aperçu périmé"), vaulticT("La politique, le profil ou le dépôt a changé : relancez l'aperçu."), c.hooks.Window)
+		return
+	}
 	profile, host, err := c.context()
 	if err != nil {
 		dialog.ShowError(err, c.hooks.Window)
