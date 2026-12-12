@@ -387,7 +387,6 @@ func (c *vaulticRepositoriesController) saveEdited(setup vaulticStorageSetup) {
 	}
 	c.settings.Depots = updated
 	if old != address {
-		c.moveRemembered(old, address)
 		c.Sessions.forget(old)
 		if setup.Auth.hasValues() {
 			if err := c.Sessions.set(address, setup.Auth); err != nil {
@@ -523,17 +522,21 @@ func (c *vaulticRepositoriesController) forget(depot vaulticDepot) {
 				dialog.ShowError(err, w)
 				return
 			}
+			// Do not discard the only configuration reference to a credential
+			// that the operating system refused to remove.
+			if current, ok := c.savedDepot(location); ok && current.RememberPassword {
+				if err := c.secrets.Delete(vaulticSecretKey(location)); err != nil {
+					c.hooks.Log(vaulticT("Mot de passe mémorisé non effacé : ") + err.Error())
+					dialog.ShowError(err, w)
+					return
+				}
+			}
 			if err := c.hooks.Persist(next, active); err != nil {
 				dialog.ShowError(err, w)
 				return
 			}
 			c.settings.Depots = next
 			c.Sessions.forget(location)
-			if depot.RememberPassword {
-				if err := c.secrets.Delete(vaulticSecretKey(location)); err != nil {
-					c.hooks.Log(vaulticT("Mot de passe mémorisé non effacé : ") + err.Error())
-				}
-			}
 			if c.active == location {
 				c.Activate(active, "")
 			}

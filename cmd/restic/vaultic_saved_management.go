@@ -191,6 +191,9 @@ func vaulticEditSavedDepot(depots []vaulticDepot, oldLocation, name, newLocation
 	}
 	out := append([]vaulticDepot(nil), depots...)
 	out[index].Name = label
+	if out[index].Location != newLocation && out[index].RememberPassword {
+		return nil, errors.New(vaulticT("Sélectionnez ce dépôt et désactivez la mémorisation du mot de passe avant de modifier son adresse."))
+	}
 	if out[index].Location != newLocation {
 		out[index].Location = newLocation
 		out[index].LastVerified, out[index].LastVerifiedState = "", ""

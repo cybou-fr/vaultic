@@ -508,8 +508,10 @@ var vaulticEnglish = map[string]string{
 	"Mot de passe incorrect ou aucune clé utilisable dans ce dépôt.":         "Wrong password or no usable key in this repository.",
 	"Mot de passe mémorisé indisponible : ":                                  "Remembered password unavailable:",
 	"Mot de passe mémorisé non effacé : ":                                    "Remembered password not erased:",
-	"Mot de passe mémorisé non transféré vers la nouvelle adresse : ":        "Remembered password not moved to the new address:",
 	"Mot de passe requis":                                                    "Password required",
+
+	"Sélectionnez ce dépôt et désactivez la mémorisation du mot de passe avant de modifier son adresse.": "Select this repository and turn off password remembering before changing its address.",
+
 	"Mot de passe restic":                                                    "Restic password",
 	"Moteur intégré — ":                                                      "Embedded engine —",
 	"Motif d'exclusion invalide : %w":                                        "Invalid exclusion pattern: %w",

@@ -72,8 +72,13 @@ func (c *vaulticRepositoriesController) onRememberChanged(on bool) {
 	if !on {
 		if err := c.secrets.Delete(key); err != nil {
 			dialog.ShowError(err, w)
+			c.syncRemember()
+			return
 		}
-		c.setRemember(depot.Location, false)
+		if !c.setRemember(depot.Location, false) {
+			c.syncRemember()
+			return
+		}
 		c.hooks.Log(vaulticT("Mot de passe de « ") + depot.Name + vaulticT(" » effacé de ") + c.secrets.Name() + ".")
 		return
 	}
@@ -88,29 +93,14 @@ func (c *vaulticRepositoriesController) onRememberChanged(on bool) {
 		return
 	}
 	if !c.setRemember(depot.Location, true) {
-		_ = c.secrets.Delete(key)
+		if err := c.secrets.Delete(key); err != nil {
+			c.hooks.Log(vaulticT("Mot de passe mémorisé non effacé : ") + err.Error())
+			dialog.ShowError(err, w)
+		}
 		c.syncRemember()
 		return
 	}
 	c.hooks.Log(vaulticT("Mot de passe de « ") + depot.Name + vaulticT(" » mémorisé dans ") + c.secrets.Name() + vaulticT(" (jamais dans les fichiers Vaultic)."))
-}
-
-// moveRemembered keeps a remembered password with its repository when the
-// repository's address is edited.
-func (c *vaulticRepositoriesController) moveRemembered(oldLocation, newLocation string) {
-	depot, ok := vaulticFindSavedDepot(c.settings.Depots, oldLocation)
-	if !ok || !depot.RememberPassword || !c.secrets.Available() {
-		return
-	}
-	secret, err := c.secrets.Get(vaulticSecretKey(oldLocation))
-	if err == nil {
-		err = c.secrets.Set(vaulticSecretKey(newLocation), secret)
-	}
-	if err != nil {
-		c.hooks.Log(vaulticT("Mot de passe mémorisé non transféré vers la nouvelle adresse : ") + err.Error())
-		return
-	}
-	_ = c.secrets.Delete(vaulticSecretKey(oldLocation))
 }
 
 // PasswordFor resolves only credentials associated with the requested depot.

@@ -107,22 +107,39 @@ func TestVaulticUnavailableCredentialStoreKeepsTheOldBehaviour(t *testing.T) {
 	}
 }
 
-func TestVaulticForgettingARepositoryAndEditingItsAddressKeepSecretsConsistent(t *testing.T) {
+func TestVaulticRememberedPasswordDeletionFailureKeepsChoice(t *testing.T) {
 	f := newReposFixture(t)
-	f.settings.Depots[0].RememberPassword = true
-	_ = f.store.Set(vaulticSecretKey("/data/repo-a"), "pw-a")
-	f.c.moveRemembered("/data/repo-a", "/data/repo-a-moved")
-	if _, err := f.store.Get(vaulticSecretKey("/data/repo-a")); !errors.Is(err, errSecretNotFound) {
-		t.Fatal("the old credential must be removed")
+	f.c.Password.SetText("pw")
+	f.c.Remember.SetChecked(true)
+	f.store.unavailable = true
+	f.c.Remember.SetChecked(false)
+	if !f.c.Remember.Checked || !f.settings.Depots[0].RememberPassword {
+		t.Fatal("failed deletion must preserve the remembered flag")
 	}
-	if got, err := f.store.Get(vaulticSecretKey("/data/repo-a-moved")); err != nil || got != "pw-a" {
-		t.Fatalf("the password must follow the repository: %q %v", got, err)
+	f.store.unavailable = false
+	if _, err := f.store.Get(vaulticSecretKey("/data/repo-a")); err != nil {
+		t.Fatal("credential unexpectedly disappeared")
 	}
-	// Oublier: confirmation dialogs are UI; the secret removal is the contract.
-	f.settings.Depots[1].RememberPassword = true
-	_ = f.store.Set(vaulticSecretKey("/data/repo-b"), "pw-b")
-	f.c.forget(f.settings.Depots[1])
+	f.c.Remember.SetChecked(false)
+	if f.settings.Depots[0].RememberPassword || f.c.Remember.Checked {
+		t.Fatal("successful retry must clear the flag")
+	}
 }
+
+func TestVaulticAddressEditRequiresExplicitCredentialRemoval(t *testing.T) {
+	depots := []vaulticDepot{{Name: "A", Location: "gs:one:/x", RememberPassword: true}}
+	if _, err := vaulticEditSavedDepot(depots, depots[0].Location, "A", "gs:other:/x"); err == nil {
+		t.Fatal("a remembered credential must not be rebound to a different address")
+	}
+	if out, err := vaulticEditSavedDepot(depots, depots[0].Location, "Renamed", depots[0].Location); err != nil || !out[0].RememberPassword {
+		t.Fatal("a display name change must preserve the credential choice")
+	}
+	depots[0].RememberPassword = false
+	if out, err := vaulticEditSavedDepot(depots, depots[0].Location, "A", "gs:other:/x"); err != nil || out[0].RememberPassword {
+		t.Fatal("address edits without remembered credentials must remain possible")
+	}
+}
+
 func TestVaulticPasswordForInactiveDepotUsesOnlyItsRememberedSecret(t *testing.T) {
 	f := newReposFixture(t)
 	f.settings.Depots[1].RememberPassword = true
