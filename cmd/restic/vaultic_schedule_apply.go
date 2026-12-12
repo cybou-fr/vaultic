@@ -34,7 +34,7 @@ func vaulticApplySchedule(profiles []vaulticBackupProfile, index int, schedule v
 	if err := vaulticValidateDepot(schedule.Repository); schedule.Enabled && err != nil {
 		return nil, errors.New(vaulticT("Le dépôt de destination est invalide."))
 	}
-	if old != nil && old.Repository == schedule.Repository && old.Kind == schedule.Kind &&
+	if old != nil && old.Repository == schedule.Repository && old.DepotID == schedule.DepotID && old.ResticID == schedule.ResticID && old.Kind == schedule.Kind &&
 		old.Enabled == schedule.Enabled && old.EveryHours == schedule.EveryHours &&
 		old.Time == schedule.Time && old.MonthDay == schedule.MonthDay && fmt.Sprint(old.Weekdays) == fmt.Sprint(schedule.Weekdays) {
 		schedule.LastSlot = old.LastSlot

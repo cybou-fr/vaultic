@@ -51,6 +51,7 @@ type vaulticCoordinatorEnv struct {
 	Profiles       func() []vaulticBackupProfile
 	HasCredentials func(repository string) bool
 	DepotID        func(repository string) string
+	ScheduleReady  func(vaulticSchedule) bool
 	Paused         func() bool
 	// SaveSlot persists the latest handled slot of a profile's schedule.
 	SaveSlot func(profile string, slot time.Time) error
@@ -432,6 +433,9 @@ func (c *vaulticCoordinator) Tick() {
 		profile := profiles[(start+i)%len(profiles)]
 		if profile.Schedule == nil || !profile.Schedule.Active() {
 			continue
+		}
+		if c.env.ScheduleReady != nil && !c.env.ScheduleReady(*profile.Schedule) {
+			continue // missing or replaced binding: wait for explicit user consent
 		}
 		c.warnIfStale(profile, now)
 		if c.tickProfile(profile, now, loc) {

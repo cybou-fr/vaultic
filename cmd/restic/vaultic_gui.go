@@ -606,7 +606,11 @@ func vaulticMain(startHidden bool) {
 			} else if current := profiles.Current().Schedule; current != nil && current.Repository != "" {
 				destination = current.Repository
 			}
-			next, err := vaulticApplySchedule(saved.Profiles, profiles.Index(), schedule, destination, time.Now())
+			bound, err := vaulticBindScheduleTarget(schedule, profiles.Current().Schedule, destination, saved.Depots, schedule.Repository != "")
+			if err != nil {
+				return err
+			}
+			next, err := vaulticApplySchedule(saved.Profiles, profiles.Index(), bound, destination, time.Now())
 			if err != nil {
 				return err
 			}

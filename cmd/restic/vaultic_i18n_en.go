@@ -3,6 +3,7 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Vérifiez le dépôt puis confirmez explicitement la destination de la planification.": "Verify the repository, then explicitly confirm the scheduled destination.",
 	"Vérifiez la connexion au dépôt avec son mot de passe avant de continuer.": "Verify the repository connection with its password before continuing.",
 	"Ce dépôt ne correspond plus au dépôt enregistré. Aucune opération n'a été exécutée. Vérifiez le disque ou l'adresse.": "This repository no longer matches the saved repository. No operation was performed. Check the drive or address.",
 	"Identifiant du dépôt restic invalide.": "Invalid restic repository identifier.",

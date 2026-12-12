@@ -48,3 +48,28 @@ func vaulticConfiguredResticID(depots []vaulticDepot, repo string) string {
 	}
 	return ""
 }
+
+
+// Schedules must retain both the configured target and its native config ID.
+// An unbound legacy schedule cannot acquire a destination through a tick.
+func vaulticScheduleBindingMatches(s vaulticSchedule, depotID, nativeID string) bool {
+	return vaulticValidIdentity(depotID) && vaulticValidResticID(nativeID) &&
+		s.DepotID == depotID && s.ResticID == nativeID
+}
+
+func vaulticBindScheduleTarget(s vaulticSchedule, old *vaulticSchedule, destination string, depots []vaulticDepot, explicit bool) (vaulticSchedule, error) {
+	if s.Kind == vaulticScheduleManual {
+		return s, nil
+	}
+	s.Repository = destination
+	if old != nil && old.Repository != "" && !explicit {
+		s.DepotID, s.ResticID = old.DepotID, old.ResticID
+	} else {
+		s.DepotID = vaulticConfiguredDepotID(depots, destination)
+		s.ResticID = vaulticConfiguredResticID(depots, destination)
+	}
+	if s.Enabled && !vaulticScheduleBindingMatches(s, vaulticConfiguredDepotID(depots, destination), vaulticConfiguredResticID(depots, destination)) {
+		return s, errors.New(vaulticT("Vérifiez le dépôt puis confirmez explicitement la destination de la planification."))
+	}
+	return s, nil
+}
