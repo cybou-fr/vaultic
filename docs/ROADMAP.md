@@ -70,3 +70,11 @@ are next product priorities, not yet implemented.
 ## File-first recovery — initial implementation
 
 Direct bounded file-version search and explicit profile evidence states are in main. See [UX acceptance](UX_ACCEPTANCE.md) for scope and native acceptance. Stable identities, persistent restore evidence, complete onboarding and usability testing remain open.
+
+## Local identity and retention ownership — source implemented
+
+Stable local IDs, native profile tags, conservative retention and ID-pair
+history evidence are now in main. See [UX acceptance](UX_ACCEPTANCE.md) for
+the scope and remaining native acceptance. Verified physical restic repository
+identity, explicit schedule rebind, crash-journal independence, persistent
+restore verification and native UX testing remain open.

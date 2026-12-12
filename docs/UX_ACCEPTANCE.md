@@ -153,3 +153,61 @@ Confirm no success label implies verified restore. Use disposable data only.
 Next implementation: stable identities and durable typed recovery evidence;
 then first-run walkthrough and real native visual/usability tests.
 Do not declare a release or claim full coverage from these isolated checks.
+
+
+## Identity and safe retention increment — 13 December 2026
+
+Implemented in main:
+
+- `3d3c8c1`: settings schema version 1 and independent 128-bit random local
+  profile/depot IDs; retain IDs across rename and save, assign new identities
+  for new entries and changed depot addresses; reject duplicate/malformed
+  IDs and unsupported settings versions.
+- `b42055f`: new manual/scheduled GUI backups carry native restic profile
+  tags. Tag-aware parent selection keeps profiles distinct. Failed settings
+  migration never supplies ownership IDs.
+- `6092f58`: retention requires an unambiguous exact profile tag in addition
+  to matching host and sources. Bind preview fingerprint to the profile ID.
+  Untagged legacy and conflicting/foreign-profile snapshots are excluded.
+  Tags are metadata, not authentication or physical repository identity.
+- `d59ce04`: history schema version 2; new run checkpoints and results store
+  profile/depot IDs. Legacy history remains readable without being positive
+  evidence for a new identity. Keep conservative legacy slot suppression.
+- `89b7771`: Overview and Automation read the current local ID pair, maintain
+  historical labels and explain evidence limitations. Runtime slot state
+  follows profile IDs, not mutable profile names.
+- `109df24`: added identity, slot and disposable restic regression scenarios,
+  including identical source paths in distinct profiles and legacy snapshots.
+
+Evidence: copied four current logic/test files into Linux Go 1.23.2,
+verified their Git blob hashes and ran `GO111MODULE=off go test -race -count=1 .`
+with minimal configuration/snapshot/localization stubs. Four test functions
+passed, including seven ownership subtests; all four files were formatted.
+These are not full-package or embedded-engine tests. New history,
+configuration persistence, scheduler and real-repository integration tests
+were added but have not run here. Native Go 1.26 and GitHub checkout remain
+unavailable in this environment.
+
+### Required next steps
+
+- Native acceptance of the entire current main before further release work.
+- Back up synthetic version-0 settings and version-1 history, upgrade,
+  rename/duplicate/delete/re-create profiles and repositories, restart, and
+  verify the original IDs are preserved and replacements receive new IDs.
+  Confirm failed migration leaves original disk files intact.
+- Execute the real restic tests, check actual native tags and unchanged
+  untagged/other-profile snapshots, restore remaining snapshots byte-for-byte.
+  Validate all updated retention signatures and localization coverage.
+- Store and compare the native restic configuration ID obtained after
+  authenticated open. Local depot IDs alone cannot detect another physical
+  repository replacing the same endpoint. Pin schedules to both configured
+  identity and verified native identity, require explicit rebind if forgotten
+  or replaced, and handle recovery slot metadata independently of the display
+  history cap. These are still open, not solved by this increment.
+- Persist typed restore/verification outcomes keyed to native repository and
+  exact snapshot identity. Then implement a bounded, explicitly requested
+  sample restore with verification and safe cleanup in an owned temporary
+  directory. Do not equate tags, successful backup records or a successful
+  connection with verified recoverability.
+- Native UX and usability acceptance remain mandatory. No release without
+  owner approval.

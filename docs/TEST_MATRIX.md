@@ -66,3 +66,17 @@ remain required. Source-level changes alone are not release evidence.
 | Real file search and byte-exact selected-version restoration | Native/integrated test pending |
 
 Four tested file blobs verified against GitHub; no native build or restic integration claim.
+
+## Local identity and ownership — 13 December 2026
+
+| Scenario | Evidence |
+| --- | --- |
+| Local ID migration, rename and reload, duplicates/future version | PASS, isolated Go with race detector and minimal model stubs |
+| Configured depot lookup, missing/duplicate address | PASS, isolated Go with race detector |
+| Exact profile tag, legacy/foreign/conflicting/duplicate/malformed tags | PASS, seven isolated subtests with race detector |
+| History evidence requires both IDs; renamed/replaced schedule slot | Added, full package not run |
+| Same-source tagged/untagged snapshots, forget and byte-exact restore | Real restic regression extended, not run |
+| Native config migration, profile/depot edits and restart | Pending native verification |
+
+Four isolated test functions passed; verified committed file blobs, not a
+full Vaultic race run. Go 1.26/native build and integrated tests remain blocked.
