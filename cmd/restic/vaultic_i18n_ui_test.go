@@ -141,7 +141,7 @@ func TestVaulticEnglishInterfaceShowsNoFrenchOnItsMainScreens(t *testing.T) {
 	t.Run("snapshots, profiles, background, language", func(t *testing.T) {
 		var texts []string
 		s, _ := newSnapshotsFixture(t)
-		for _, b := range []fyne.CanvasObject{s.Refresh, s.Explorer, s.DetailsButton, s.Compare, s.Restore, s.Empty, s.DetailsScroll, s.RecentValue} {
+		for _, b := range []fyne.CanvasObject{s.Refresh, s.FindFile, s.Explorer, s.DetailsButton, s.Compare, s.Restore, s.Empty, s.DetailsScroll, s.RecentValue} {
 			textsOf(b, &texts)
 		}
 		p := newProfilesFixture(t)

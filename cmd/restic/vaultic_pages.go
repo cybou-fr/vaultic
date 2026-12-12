@@ -179,6 +179,7 @@ type vaulticSnapshotParts struct {
 	Refresh                fyne.CanvasObject
 	Search, SearchCount    fyne.CanvasObject
 	RepositoryContext      fyne.CanvasObject
+	FindFile               fyne.CanvasObject
 	Details                fyne.CanvasObject // scrollable details text
 	DetailsButton, Compare fyne.CanvasObject
 	Explorer, Restore      fyne.CanvasObject
@@ -191,6 +192,9 @@ func vaulticSnapshotPage(p vaulticSnapshotParts) fyne.CanvasObject {
 		top.Add(p.RepositoryContext)
 	}
 	top.Add(p.Refresh)
+	if p.FindFile != nil {
+		top.Add(p.FindFile)
+	}
 	if p.Search != nil {
 		top.Add(p.Search)
 	}

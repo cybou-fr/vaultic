@@ -55,6 +55,7 @@ type vaulticSnapshotsController struct {
 	RecentValue            *widget.Label
 	Search                 *widget.Entry
 	SearchCount            *widget.Label
+	FindFile                *widget.Button
 	Refresh, Explorer      *widget.Button
 	DetailsButton, Compare *widget.Button
 	Restore                *widget.Button
@@ -106,6 +107,9 @@ func newVaulticSnapshotsController(hooks vaulticSnapshotsHooks) *vaulticSnapshot
 	c.Search.SetPlaceHolder(vaulticT("Rechercher par date, machine, source ou identifiant"))
 	c.SearchCount = vaulticWrappedLabel("")
 	c.Search.OnChanged = func(string) { c.applySearch() }
+	c.FindFile = widget.NewButtonWithIcon(vaulticT("Retrouver un fichier"), theme.SearchIcon(), c.findFileVersions)
+	c.FindFile.Importance = widget.HighImportance
+	c.FindFile.Disable()
 	c.Refresh = widget.NewButton(vaulticT("Actualiser les instantanés"), c.reload)
 	c.Explorer = widget.NewButton(vaulticT("Parcourir les fichiers…"), c.browse)
 	c.DetailsButton = widget.NewButtonWithIcon(vaulticT("Taille et fichiers…"), theme.InfoIcon(), c.measure)
@@ -197,6 +201,7 @@ func (c *vaulticSnapshotsController) UpdateState(busy bool) {
 	} else {
 		c.Search.Disable()
 	}
+	vaulticSetButtonEnabled(c.FindFile, !busy && c.loaded && len(c.snapshots) > 0)
 	canUse := !busy && c.selected >= 0 && c.selected < len(c.visible)
 	vaulticSetButtonEnabled(c.Explorer, canUse)
 	vaulticSetButtonEnabled(c.Restore, canUse)

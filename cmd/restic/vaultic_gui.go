@@ -641,6 +641,7 @@ func vaulticMain(startHidden bool) {
 	snapshotPage := vaulticSnapshotPage(vaulticSnapshotParts{
 		Refresh: snapshots.Refresh, Details: snapshots.DetailsScroll,
 		Search: snapshots.Search, SearchCount: snapshots.SearchCount, RepositoryContext: restoreRepository,
+		FindFile: snapshots.FindFile,
 		DetailsButton: snapshots.DetailsButton, Compare: snapshots.Compare,
 		Explorer: snapshots.Explorer, Restore: snapshots.Restore,
 		List: snapshots.list, Empty: snapshots.Empty,

@@ -3,6 +3,15 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Nom ou chemin du fichier": "File name or path",
+	"Recherche dans les %d instantanés les plus récents chargés, sur %d. Maximum %d résultats. La recherche peut être annulée.": "Search the %d newest loaded snapshots out of %d. At most %d results. Search can be cancelled.",
+	"Retrouver un fichier": "Find a file",
+	"Recherche des versions": "Searching file versions",
+	"Versions de fichiers": "File versions",
+	"%d instantané(s) parcouru(s) sur %d · %d résultat(s)": "%d of %d snapshots searched · %d results",
+	"Recherche partielle : certaines versions peuvent manquer.": "Partial search: some versions may be missing.",
+	"Aucun fichier trouvé dans les instantanés parcourus.": "No files found in the searched snapshots.",
+	"Ouvrir cette version": "Open this version",
 	"Détails et comparaison": "Details and comparison",
 	"Historique local des sauvegardes et des opérations de conservation.": "Local history of backups and retention operations.",
 	"Ouvrir le dossier restauré": "Open restored folder",
