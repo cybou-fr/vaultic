@@ -68,6 +68,11 @@ type Options struct {
 	Password string
 	Term     ui.Terminal
 
+	// ValidateRepositoryID, when set by an embedding application, checks the
+	// authenticated config before the opened repository is returned to a command.
+	// The standalone CLI leaves this nil.
+	ValidateRepositoryID func(string) error
+
 	Backends                              *location.Registry
 	BackendTestHook, BackendInnerTestHook BackendWrapper
 
@@ -329,6 +334,11 @@ func OpenRepository(ctx context.Context, gopts Options, printer progress.Printer
 		return nil, err
 	}
 
+	if gopts.ValidateRepositoryID != nil {
+		if err := gopts.ValidateRepositoryID(s.Config().ID); err != nil {
+			return nil, err
+		}
+	}
 	printRepositoryInfo(s, gopts, printer)
 
 	if gopts.NoCache {

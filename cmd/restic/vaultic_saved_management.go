@@ -203,6 +203,7 @@ func vaulticEditSavedDepot(depots []vaulticDepot, oldLocation, name, newLocation
 		}
 		out[index].ID = id
 		out[index].Location = newLocation
+		out[index].ResticID = ""
 		out[index].LastVerified, out[index].LastVerifiedState = "", ""
 	}
 	return out, nil

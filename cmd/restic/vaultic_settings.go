@@ -16,6 +16,8 @@ type vaulticDepot struct {
 	ID       string `json:"id,omitempty"`
 	Name     string `json:"name"`
 	Location string `json:"location"`
+	// ResticID is the authenticated native repository config ID, not a local ID.
+	ResticID string `json:"restic_id,omitempty"`
 	// Non-secret connection history, shown in the repository list.
 	LastVerified      string `json:"last_verified,omitempty"` // RFC 3339, UTC
 	LastVerifiedState string `json:"last_verified_state,omitempty"`
