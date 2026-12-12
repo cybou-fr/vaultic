@@ -53,6 +53,7 @@ type vaulticAutomationHooks struct {
 	Now              func() time.Time
 	ActiveRepository func() string
 	DepotID          func(string) string
+	ResticID         func(string) string
 	Location         func() *time.Location
 }
 
@@ -79,6 +80,7 @@ type vaulticAutomationUI struct {
 	rebind          *widget.Check
 	rebindTarget    *widget.Label
 	rebindCandidate string
+	rebindIdentity  string
 
 	scheduleValue, nextValue, lastValue, activityValue, targetValue *widget.Label
 	warning                                                         *widget.Label
@@ -184,7 +186,7 @@ func vaulticStatusLine(title string, value fyne.CanvasObject) fyne.CanvasObject 
 func (u *vaulticAutomationUI) Load() {
 	u.loading = true
 	u.rebind.SetChecked(false)
-	u.rebindCandidate = ""
+	u.rebindCandidate, u.rebindIdentity = "", ""
 	profile := u.hooks.Profile()
 	s := vaulticSchedule{Kind: vaulticScheduleManual, EveryHours: 24, Time: "02:00", MonthDay: 1}
 	if profile.Schedule != nil {
@@ -256,17 +258,20 @@ func (u *vaulticAutomationUI) refreshDestinationChoice() {
 	}
 	profile := u.hooks.Profile()
 	kind := vaulticFrequencyKinds[u.frequency.Selected]
+	sameTarget := profile.Schedule != nil && active == profile.Schedule.Repository &&
+		u.hooks.scheduleBindingReady(*profile.Schedule)
 	if active == "" || profile.Schedule == nil || profile.Schedule.Repository == "" ||
-		active == profile.Schedule.Repository || kind == "" || kind == vaulticScheduleManual {
+		sameTarget || kind == "" || kind == vaulticScheduleManual {
 		u.rebind.SetChecked(false)
-		u.rebindCandidate = ""
+		u.rebindCandidate, u.rebindIdentity = "", ""
 		u.rebind.Hide()
 		u.rebindTarget.Hide()
 		return
 	}
-	if active != u.rebindCandidate {
+	identity := u.hooks.destinationIdentity(active)
+	if active != u.rebindCandidate || identity != u.rebindIdentity {
 		u.rebind.SetChecked(false)
-		u.rebindCandidate = active
+		u.rebindCandidate, u.rebindIdentity = active, identity
 	}
 	u.rebindTarget.SetText(vaulticT("Nouvelle destination proposée : ") + vaulticSafeLocation(active))
 	u.rebindTarget.Show()
@@ -316,7 +321,8 @@ func (u *vaulticAutomationUI) save() {
 	}
 	if u.rebind.Checked && s.Kind != vaulticScheduleManual {
 		if u.hooks.ActiveRepository == nil || u.rebindCandidate == "" ||
-			u.hooks.ActiveRepository() != u.rebindCandidate {
+			u.hooks.ActiveRepository() != u.rebindCandidate ||
+			u.hooks.destinationIdentity(u.rebindCandidate) != u.rebindIdentity {
 			u.refreshDestinationChoice()
 			u.message.SetText(vaulticT("Le dépôt actif a changé : vérifiez la destination proposée."))
 			return
@@ -378,6 +384,18 @@ func (h vaulticAutomationHooks) depotID(repo string) string {
 	return h.DepotID(repo)
 }
 
+func (h vaulticAutomationHooks) destinationIdentity(repo string) string {
+	if h.ResticID == nil {
+		return h.depotID(repo)
+	}
+	return h.depotID(repo) + ":" + h.ResticID(repo)
+}
+
+func (h vaulticAutomationHooks) scheduleBindingReady(s vaulticSchedule) bool {
+	// Older headless fixtures do not supply a native identity resolver.
+	return h.ResticID == nil || vaulticScheduleBindingMatches(s, h.depotID(s.Repository), h.ResticID(s.Repository))
+}
+
 func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 	loc, now := h.Location(), h.Now()
 	profile := h.Profile()
@@ -392,6 +410,7 @@ func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 		repo = profile.Schedule.Repository
 	}
 	out.Repository = repo
+	bindingBlocked := profile.Schedule != nil && profile.Schedule.Active() && !h.scheduleBindingReady(*profile.Schedule)
 	if repo != "" {
 		out.Target = vaulticSafeLocation(repo)
 	} else {
@@ -410,6 +429,8 @@ func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 			out.Next = vaulticT("Aucune — la planification est en pause.")
 		case repo == "":
 			out.Next = vaulticT("Aucun dépôt sélectionné")
+		case bindingBlocked:
+			out.Next = vaulticT("En attente de confirmation du dépôt")
 		case h.Coordinator != nil && h.Coordinator.Overdue(vaulticProfileKey(profile.ID, profile.Name)):
 			out.Next = vaulticT("En retard — en attente du mot de passe du dépôt.")
 		case plan.Due:
@@ -423,7 +444,7 @@ func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 			out.Schedule += vaulticT(" — en pause")
 		}
 	}
-	if last, ok := h.History.LastSuccessForIdentity(profile.ID, h.depotID(repo)); ok {
+	if last, ok := h.History.LastSuccessForIdentity(profile.ID, h.depotID(repo)); ok && !bindingBlocked {
 		out.LastSuccess = vaulticFormatMoment(last.Ended, loc) + vaulticT(" · instantané ") + shortID(last.SnapshotID)
 	} else {
 		out.LastSuccess = vaulticT("Aucune sauvegarde réussie enregistrée.")
@@ -440,7 +461,10 @@ func vaulticSummarize(h vaulticAutomationHooks) vaulticAutomationSummary {
 			out.Warning = vaulticT("Une sauvegarde planifiée est en retard : saisissez le mot de passe du dépôt (page Dépôts). Elle ne sera pas considérée comme réalisée.")
 		}
 	}
-	if profile.Schedule != nil && profile.Schedule.Active() {
+	if bindingBlocked {
+		out.Warning = vaulticT("Vérifiez le dépôt puis confirmez explicitement la destination de la planification.")
+	}
+	if profile.Schedule != nil && profile.Schedule.Active() && !bindingBlocked {
 		var last time.Time
 		if rec, ok := h.History.LastSuccessForIdentity(profile.ID, h.depotID(repo)); ok {
 			last = rec.Ended

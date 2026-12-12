@@ -468,8 +468,9 @@ func vaulticMain(startHidden bool) {
 			if profile.Schedule != nil {
 				stale = vaulticCheckStale(*profile.Schedule, last.Ended, h.Now()).Stale
 			}
+			bindingReady := profile.Schedule == nil || !profile.Schedule.Active() || h.scheduleBindingReady(*profile.Schedule)
 			state := vaulticProtectionFor(vaulticProtectionFacts{
-				HasSources: len(profile.Sources) > 0, HasRepository: sum.Repository != "",
+				HasSources: len(profile.Sources) > 0, HasRepository: vaulticConfiguredResticID(saved.Depots, sum.Repository) != "" && bindingReady,
 				Running: running && vaulticValidIdentity(profile.ID) && activeRun.Job.ProfileID == profile.ID && activeRun.Job.DepotID == depotID && activeRun.Job.Repository == sum.Repository,
 				Waiting: backup.Coord.Overdue(vaulticProfileKey(profile.ID, profile.Name)), Stale: stale,
 				PersistenceProblem: problem != "", Latest: vaulticLatestBackupStatus(records), HasRecordedBackup: hasLast,
@@ -519,6 +520,10 @@ func vaulticMain(startHidden bool) {
 	refreshOverview := func() {
 		action := overviewAction()
 		label, hint := action.presentation()
+		if action == vaulticOverviewRun && vaulticConfiguredResticID(saved.Depots, repos.Active()) == "" {
+			label = vaulticT("Vérifier la connexion")
+			hint = vaulticT("Vérifiez la connexion au dépôt avec son mot de passe avant de continuer.")
+		}
 		startBackup.SetText(label)
 		hint += "\n" + vaulticT("Profil") + " : " + profiles.Current().Name
 		if repo := repos.Active(); repo != "" {
@@ -645,6 +650,7 @@ func vaulticMain(startHidden bool) {
 		Coordinator: backup.Coord, History: historyStore, Now: time.Now,
 		ActiveRepository: func() string { return repos.Active() },
 		DepotID: func(repo string) string { return vaulticConfiguredDepotID(saved.Depots, repo) },
+		ResticID: func(repo string) string { return vaulticConfiguredResticID(saved.Depots, repo) },
 		Location:         func() *time.Location { return time.Local },
 	})
 	retention = newVaulticRetentionController(vaulticRetentionHooks{
@@ -752,6 +758,11 @@ func vaulticMain(startHidden bool) {
 				backupTabs.SelectIndex(0)
 			}
 		case vaulticOverviewRun:
+			if vaulticConfiguredResticID(saved.Depots, repos.Active()) == "" {
+				navigate(vaulticPageRepositories)
+				repos.Test(repos.Active(), repos.Password.Text, false)
+				return
+			}
 			backup.Launch(vaulticTriggerManual, profiles.Current().Name, time.Time{}, false)
 		}
 	}
@@ -768,6 +779,11 @@ func vaulticMain(startHidden bool) {
 			if repos.Active() != "" {
 				w.Canvas().Focus(repos.Password)
 			}
+			return false
+		}
+		if vaulticConfiguredResticID(saved.Depots, repos.Active()) == "" {
+			navigate(vaulticPageRepositories)
+			repos.Test(repos.Active(), repos.Password.Text, false)
 			return false
 		}
 		return true

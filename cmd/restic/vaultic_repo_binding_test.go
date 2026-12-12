@@ -40,7 +40,7 @@ func TestVaulticHistoryNeverAttributesAnotherRepositorySuccess(t *testing.T) {
 
 func TestVaulticAutomationSummaryUsesPinnedRepository(t *testing.T) {
 	f := newAutomationFixture(t)
-	if err := f.history.Append(vaulticRunRecord{ID: "old", Profile: "Documents", Repository: "local:/repo", Status: vaulticStatusSuccess, SnapshotID: "abcd1111"}); err != nil {
+	if err := f.history.Append(vaulticRunRecord{ID: "old", Profile: "Documents", ProfileID: automationTestProfileID, DepotID: automationTestDepotID, Repository: "local:/repo", Status: vaulticStatusSuccess, SnapshotID: "abcd1111"}); err != nil {
 		t.Fatal(err)
 	}
 	f.profile.Schedule = &vaulticSchedule{Kind: vaulticScheduleDaily, Enabled: true, Time: "09:00", Repository: "local:/different-repo"}
@@ -107,5 +107,25 @@ func TestVaulticScheduleRepositoryIsNonSecretPersistentMetadata(t *testing.T) {
 	}
 	if strings.Contains(string(raw), "password") {
 		t.Fatal("schedule unexpectedly contains password")
+	}
+}
+
+
+func TestVaulticAutomationLegacySameAddressRequiresConsent(t *testing.T) {
+	f := newAutomationFixture(t)
+	f.ui.hooks.ResticID = func(string) string { return strings.Repeat("a", 64) }
+	f.profile.Schedule = &vaulticSchedule{Kind: vaulticScheduleDaily, Enabled: true, Time: "09:00", Repository: "local:/repo"}
+	f.ui.Load()
+	if !f.ui.rebind.Visible() || f.ui.rebind.Checked {
+		t.Fatal("legacy schedule must offer explicit same-address confirmation")
+	}
+	if !strings.Contains(vaulticSummarize(f.ui.hooks).Next, "confirmation") {
+		t.Fatal("legacy binding appears runnable")
+	}
+	f.ui.rebind.SetChecked(true)
+	f.ui.hooks.ResticID = func(string) string { return strings.Repeat("b", 64) }
+	f.ui.refreshDestinationChoice()
+	if f.ui.rebind.Checked {
+		t.Fatal("changed native identity retained old consent")
 	}
 }
