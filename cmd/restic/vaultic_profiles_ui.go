@@ -82,17 +82,19 @@ func newVaulticProfilesController(settings *vaulticSettings, index int, hooks va
 		}
 	}
 	c.AddFolder = widget.NewButton(vaulticT("+ Dossier"), func() {
+		index, name := c.index, c.Current().Name
 		dialog.NewFolderOpen(func(uri fyne.ListableURI, err error) {
 			if err != nil {
 				dialog.ShowError(err, hooks.Window)
 				return
 			}
-			if uri != nil {
+			if uri != nil && c.acceptProfileEdit(index, name) {
 				c.updateSources(vaulticAppendUnique(c.Sources(), uri.Path()))
 			}
 		}, hooks.Window).Show()
 	})
 	c.AddFile = widget.NewButton(vaulticT("+ Fichier"), func() {
+		index, name := c.index, c.Current().Name
 		dialog.NewFileOpen(func(f fyne.URIReadCloser, err error) {
 			if err != nil {
 				dialog.ShowError(err, hooks.Window)
@@ -101,7 +103,9 @@ func newVaulticProfilesController(settings *vaulticSettings, index int, hooks va
 			if f != nil {
 				path := f.URI().Path()
 				_ = f.Close()
-				c.updateSources(vaulticAppendUnique(c.Sources(), path))
+				if c.acceptProfileEdit(index, name) {
+					c.updateSources(vaulticAppendUnique(c.Sources(), path))
+				}
 			}
 		}, hooks.Window).Show()
 	})
@@ -186,7 +190,23 @@ func (c *vaulticProfilesController) Refresh() {
 	}
 }
 
+// File pickers and forms may complete after a scheduled job has begun.
+func (c *vaulticProfilesController) acceptProfileEdit(index int, name string) bool {
+	if c.hooks.Busy() {
+		dialog.ShowInformation(vaulticT("Opération en cours"), vaulticT("Attendez la fin de l'opération avant de modifier le profil."), c.hooks.Window)
+		return false
+	}
+	if index != c.index || name != c.Current().Name {
+		dialog.ShowInformation(vaulticT("Profil modifié"), vaulticT("Le profil a changé : recommencez cette action."), c.hooks.Window)
+		return false
+	}
+	return true
+}
+
 func (c *vaulticProfilesController) updateSources(next []string) {
+	if !c.acceptProfileEdit(c.index, c.Current().Name) {
+		return
+	}
 	previous := c.Sources()
 	c.settings.Profiles[c.index].Sources = next
 	if err := c.hooks.Persist(); err != nil {
@@ -196,6 +216,9 @@ func (c *vaulticProfilesController) updateSources(next []string) {
 	}
 	c.list.UnselectAll()
 	c.refreshSources()
+	if c.hooks.Changed != nil {
+		c.hooks.Changed()
+	}
 }
 
 // Apply stores next as the profile list with index selected. On a save error
@@ -217,6 +240,7 @@ func (c *vaulticProfilesController) Apply(next []vaulticBackupProfile, index int
 
 func (c *vaulticProfilesController) editName(create bool) {
 	w := c.hooks.Window
+	target, targetName := c.index, c.Current().Name
 	title := vaulticT("Renommer le profil")
 	name := widget.NewEntry()
 	if create {
@@ -227,7 +251,7 @@ func (c *vaulticProfilesController) editName(create bool) {
 	form := dialog.NewForm(title, vaulticT("Enregistrer"), vaulticT("Annuler"), []*widget.FormItem{
 		widget.NewFormItem(vaulticT("Nom"), name),
 	}, func(ok bool) {
-		if !ok {
+		if !ok || !c.acceptProfileEdit(target, targetName) {
 			return
 		}
 		label := strings.TrimSpace(name.Text)
@@ -261,13 +285,13 @@ func (c *vaulticProfilesController) editName(create bool) {
 
 func (c *vaulticProfilesController) duplicate() {
 	w := c.hooks.Window
-	from := c.index
+	from, fromName := c.index, c.Current().Name
 	field := widget.NewEntry()
 	field.SetText(vaulticSuggestedCopyName(c.settings.Profiles, from))
 	dialog.NewForm(vaulticT("Dupliquer le profil"), vaulticT("Dupliquer"), vaulticT("Annuler"), []*widget.FormItem{
 		widget.NewFormItem(vaulticT("Nom de la copie"), field),
 	}, func(ok bool) {
-		if !ok || c.hooks.Busy() || from != c.index {
+		if !ok || !c.acceptProfileEdit(from, fromName) {
 			return
 		}
 		updated, index, err := vaulticDuplicateSavedProfile(c.settings.Profiles, from, field.Text)
@@ -292,7 +316,7 @@ func (c *vaulticProfilesController) delete() {
 	dialog.ShowConfirm(vaulticT("Supprimer le profil"),
 		vaulticT("Supprimer uniquement le profil « ")+name+vaulticT(" » de Vaultic ?\n\nLes dépôts restic et les sauvegardes existantes ne seront pas modifiés."),
 		func(ok bool) {
-			if !ok || c.hooks.Busy() || target != c.index {
+			if !ok || !c.acceptProfileEdit(target, name) {
 				return
 			}
 			updated, index, err := vaulticDeleteSavedProfile(c.settings.Profiles, target)
@@ -308,7 +332,7 @@ func (c *vaulticProfilesController) delete() {
 
 func (c *vaulticProfilesController) editExclusions() {
 	w := c.hooks.Window
-	targetProfile := c.index
+	targetProfile, targetName := c.index, c.Current().Name
 	editor := widget.NewMultiLineEntry()
 	editor.SetMinRowsVisible(10)
 	editor.Wrapping = fyne.TextWrapWord
@@ -322,8 +346,11 @@ func (c *vaulticProfilesController) editExclusions() {
 		if !ok {
 			return
 		}
-		if targetProfile != c.index {
+		if targetProfile != c.index || targetName != c.Current().Name {
 			dialog.ShowInformation(vaulticT("Profil modifié"), vaulticT("Sélectionnez à nouveau le profil avant de modifier ses exclusions."), w)
+			return
+		}
+		if !c.acceptProfileEdit(targetProfile, targetName) {
 			return
 		}
 		rules, err := vaulticParseExclusions(editor.Text)

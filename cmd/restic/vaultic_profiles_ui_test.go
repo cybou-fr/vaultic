@@ -110,3 +110,22 @@ func TestVaulticProfilesControllerButtonsAreExposedForEnabling(t *testing.T) {
 		t.Fatal("Refresh must notify dependent views")
 	}
 }
+
+func TestVaulticSourceEditsInvalidateDependentViewsAndRefuseBusyEngine(t *testing.T) {
+	f := newProfilesFixture(t)
+	changed := f.changed
+	f.c.updateSources([]string{"/new"})
+	if f.changed <= changed || len(f.c.Sources()) != 1 || f.c.Sources()[0] != "/new" {
+		t.Fatal("source edit did not notify dependent views")
+	}
+	f.c.hooks.Busy = func() bool { return true }
+	persists := f.persists
+	f.c.updateSources([]string{"/wrong"})
+	if f.persists != persists || f.c.Sources()[0] != "/new" {
+		t.Fatal("source edit was accepted during an engine operation")
+	}
+	f.c.hooks.Busy = func() bool { return false }
+	if f.c.acceptProfileEdit(1, "Photos") || f.c.acceptProfileEdit(0, "Renamed") {
+		t.Fatal("a stale picker context was accepted")
+	}
+}

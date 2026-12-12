@@ -3,6 +3,8 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Attendez la fin de l'opération avant de modifier le profil.": "Wait for the operation to finish before editing the profile.",
+	"Le profil a changé : recommencez cette action.": "The profile has changed: start this action again.",
 	"Saisir le mot de passe": "Enter the password",
 	"Le dépôt a changé. Actualisez les instantanés avant de restaurer.": "The repository has changed. Refresh the snapshots before restoring.",
 	"Changer explicitement le dépôt de destination": "Explicitly change the destination repository",
