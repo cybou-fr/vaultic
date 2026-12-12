@@ -236,13 +236,21 @@ func vaulticIntegrityPage(check fyne.CanvasObject) *container.Scroll {
 	)))
 }
 
-func vaulticActivityPage(logs fyne.CanvasObject, clear func()) fyne.CanvasObject {
+func vaulticActivityPage(logs fyne.CanvasObject, clear func(), history ...fyne.CanvasObject) fyne.CanvasObject {
+	session := vaulticSurface(container.NewBorder(
+		container.NewHBox(widget.NewLabel(vaulticT("Événements de cette session")), layout.NewSpacer(), widget.NewButtonWithIcon(vaulticT("Effacer"), theme.ContentClearIcon(), clear)),
+		nil, nil, nil, container.NewVScroll(logs),
+	))
+	var body fyne.CanvasObject = session
+	if len(history) > 0 && history[0] != nil {
+		body = container.NewAppTabs(
+			container.NewTabItem(vaulticT("Historique des opérations"), history[0]),
+			container.NewTabItem(vaulticT("Journal technique"), session),
+		)
+	}
 	return container.NewBorder(
 		container.NewPadded(vaulticHeading(vaulticT("Activité"), 26)),
-		nil, nil, nil, container.NewPadded(vaulticSurface(container.NewBorder(
-			container.NewHBox(widget.NewLabel(vaulticT("Événements de cette session")), layout.NewSpacer(), widget.NewButtonWithIcon(vaulticT("Effacer"), theme.ContentClearIcon(), clear)),
-			nil, nil, nil, container.NewVScroll(logs),
-		))),
+		nil, nil, nil, container.NewPadded(body),
 	)
 }
 

@@ -238,7 +238,11 @@ func vaulticMain(startHidden bool) {
 	if err := historyStore.Load(); err != nil {
 		appendLog(err.Error())
 	}
+	var activity *vaulticActivityController
 	refreshRecentBackup := func() {
+		if activity != nil {
+			activity.Refresh()
+		}
 		if profiles == nil || repos == nil {
 			return
 		}
@@ -381,6 +385,9 @@ func vaulticMain(startHidden bool) {
 		Completed:     func(string) { refreshRecentBackup() },
 		UpdateActions: func() { updateActions() },
 		RefreshAutomation: func() {
+			if activity != nil {
+				activity.Refresh()
+			}
 			if automationUI != nil {
 				automationUI.Refresh()
 			}
@@ -625,7 +632,8 @@ func vaulticMain(startHidden bool) {
 		Volume: maintenance.Volume, Blobs: maintenance.Blobs, Snapshots: maintenance.Snapshots,
 	})
 	checkPage := vaulticIntegrityPage(maintenance.Check)
-	journalPage := vaulticActivityPage(logView.Entry, logView.Clear)
+	activity = newVaulticActivityController(historyStore)
+	journalPage := vaulticActivityPage(logView.Entry, logView.Clear, activity.Content)
 	tray, trayOK := newVaulticTray(a)
 	background := newVaulticBackgroundController(vaulticBackgroundHooks{
 		Window: w, Settings: &saved,

@@ -484,7 +484,7 @@ func vaulticHistoryRow(r vaulticRunRecord, loc *time.Location) fyne.CanvasObject
 	when := vaulticCaption(vaulticFormatMoment(r.Started, loc))
 	trigger := vaulticTriggerLabel(r.Trigger)
 	if r.CatchUp {
-		trigger += " (rattrapage)"
+		trigger += vaulticT(" (rattrapage)")
 	}
 	details := []string{trigger}
 	if r.Status != vaulticStatusSkipped && r.Status != vaulticStatusRunning && r.Status != vaulticStatusInterrupted {
