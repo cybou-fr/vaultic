@@ -33,6 +33,7 @@ type vaulticSnapshot struct {
 	Hostname string    `json:"hostname"`
 	Time     time.Time `json:"time"`
 	Paths    []string  `json:"paths"`
+	Tags     []string  `json:"tags,omitempty"`
 }
 
 type vaulticTerminal struct {
@@ -209,6 +210,16 @@ func vaulticMain(startHidden bool) {
 		changed, settingsErr = vaulticEnsureIdentities(&saved)
 		if settingsErr == nil && changed {
 			settingsErr = vaulticSaveSettings(vaulticSettingsForSave(saved, saved.Depots, saved.Repository, initialProfile))
+		}
+	}
+	// On a failed migration, do not use uncommitted or invalid local IDs for
+	// ownership decisions. The original preferences remain on disk.
+	if settingsErr != nil {
+		for i := range saved.Profiles {
+			saved.Profiles[i].ID = ""
+		}
+		for i := range saved.Depots {
+			saved.Depots[i].ID = ""
 		}
 	}
 	var snapshots *vaulticSnapshotsController

@@ -22,7 +22,7 @@ func vaulticRecordLine(report *vaulticBackupReport, line string) {
 // scheduled backups. It only backs up: it never runs forget or prune.
 // onLine receives every output line of the engine (it must record it into the
 // report, for instance with vaulticRecordLine) and may update a progress view.
-func vaulticBackupExecutor(g global.Options, sources, excludes []string, onLine func(report *vaulticBackupReport, line string)) vaulticExec {
+func vaulticBackupExecutor(g global.Options, sources, excludes []string, onLine func(report *vaulticBackupReport, line string), profileID ...string) vaulticExec {
 	return func(ctx context.Context, report *vaulticBackupReport) error {
 		clean, err := vaulticSourcesForBackup(g.Repo, sources)
 		if err != nil {
@@ -37,6 +37,12 @@ func vaulticBackupExecutor(g global.Options, sources, excludes []string, onLine 
 		host, _ := os.Hostname()
 		opts := BackupOptions{Host: host, GroupBy: data.SnapshotGroupByOptions{Host: true, Path: true}}
 		opts.Excludes = append([]string(nil), excludes...)
+		if len(profileID) == 1 {
+			if tag := vaulticProfileTag(profileID[0]); tag != "" {
+				opts.Tags = data.TagLists{data.TagList{tag}}
+				opts.GroupBy.Tag = true
+			}
+		}
 		err = runBackup(ctx, opts, g, g.Term, clean)
 		// restic can format the underlying context error as plain text.
 		if err != nil && ctx.Err() != nil && !errors.Is(err, ErrInvalidSourceData) {

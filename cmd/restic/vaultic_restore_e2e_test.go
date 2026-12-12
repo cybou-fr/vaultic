@@ -166,9 +166,9 @@ func e2eOptions(repo, password string) global.Options {
 
 // e2eBackup runs a backup through the executor Vaultic uses and returns the
 // snapshot ID and the outcome label of the report.
-func e2eBackup(t *testing.T, repo, password string, sources []string) (snapshotID, outcome string, err error) {
+func e2eBackup(t *testing.T, repo, password string, sources []string, profileID ...string) (snapshotID, outcome string, err error) {
 	t.Helper()
-	exec := vaulticBackupExecutor(e2eOptions(repo, password), sources, nil, func(report *vaulticBackupReport, line string) { vaulticRecordLine(report, line) })
+	exec := vaulticBackupExecutor(e2eOptions(repo, password), sources, nil, func(report *vaulticBackupReport, line string) { vaulticRecordLine(report, line) }, profileID...)
 	report := &vaulticBackupReport{}
 	runErr := exec(context.Background(), report)
 	outcome, _, err = report.result(runErr)

@@ -222,7 +222,7 @@ func (c *vaulticBackupController) Launch(trigger, profileName string, slot time.
 		}
 		repo = profile.Schedule.Repository
 	}
-	return c.launchJob(vaulticJob{Profile: profileName, Repository: repo, Trigger: trigger, Slot: slot, CatchUp: catchUp,
+	return c.launchJob(vaulticJob{Profile: profileName, ProfileID: profile.ID, Repository: repo, Trigger: trigger, Slot: slot, CatchUp: catchUp,
 		Sources: append([]string(nil), profile.Sources...), Excludes: append([]string(nil), profile.Excludes...)})
 }
 
@@ -261,7 +261,7 @@ func (c *vaulticBackupController) launchJob(job vaulticJob) bool {
 	exec := vaulticBackupExecutor(gopts, job.Sources, job.Excludes,
 		func(report *vaulticBackupReport, line string) {
 			h.Runner.Handle(context.Background(), title, line, report, redact)
-		})
+		}, job.ProfileID)
 	job.Redact = redact
 	go func() {
 		record := c.Coord.RunAcquired(job, exec)

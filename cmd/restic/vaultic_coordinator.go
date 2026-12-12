@@ -21,6 +21,7 @@ const (
 // vaulticJob describes one backup run, manual or scheduled.
 type vaulticJob struct {
 	Profile    string
+	ProfileID  string
 	Repository string
 	Trigger    string
 	Slot       time.Time // scheduled runs: the slot being served
@@ -476,7 +477,7 @@ func (c *vaulticCoordinator) tickProfile(profile vaulticBackupProfile, now time.
 	}
 
 	targetRepo := profile.Schedule.Repository
-	job := vaulticJob{Profile: profile.Name, Repository: targetRepo, Trigger: vaulticTriggerScheduled, Slot: plan.Slot, CatchUp: plan.CatchUp,
+	job := vaulticJob{Profile: profile.Name, ProfileID: profile.ID, Repository: targetRepo, Trigger: vaulticTriggerScheduled, Slot: plan.Slot, CatchUp: plan.CatchUp,
 		Sources: append([]string(nil), profile.Sources...), Excludes: append([]string(nil), profile.Excludes...)}
 	if c.history.hasScheduledSlot(job) {
 		c.mu.Lock()
