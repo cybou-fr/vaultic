@@ -52,3 +52,10 @@ Stable profile and repository identity, snapshot ownership, crash recovery
 under actual process termination, restore containment, vulnerability
 remediation, native UI acceptance and release distribution remain open.
 Do not declare a release solely on source changes.
+
+## Everyday UX increment — source implemented
+
+Snapshot metadata search, filterable activity, clearer manual destination,
+first-run repository controls and restore completion actions are in main.
+Native acceptance, persistent restore evidence and visual layout verification
+remain open. See [local handoff](LOCAL_AGENT_TASKS.md).

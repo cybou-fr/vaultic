@@ -102,7 +102,10 @@ func newVaulticActivityController(history *vaulticHistoryStore) *vaulticActivity
 	details := container.NewVScroll(c.detail)
 	details.SetMinSize(fyne.NewSize(0, 100))
 	c.Content = container.NewBorder(
-		container.NewVBox(c.search, c.status, c.count),
+		container.NewVBox(
+			vaulticWrappedLabel(vaulticT("Historique local des sauvegardes et des opérations de conservation.")),
+			c.search, c.status, c.count,
+		),
 		vaulticSurface(details), nil, nil, c.list,
 	)
 	c.Refresh()

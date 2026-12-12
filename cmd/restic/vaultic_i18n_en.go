@@ -3,6 +3,8 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Détails et comparaison": "Details and comparison",
+	"Historique local des sauvegardes et des opérations de conservation.": "Local history of backups and retention operations.",
 	"Ouvrir le dossier restauré": "Open restored folder",
 	"La restauration est terminée. Vérifiez les fichiers dans le dossier suivant :": "Restoration is complete. Check the files in the following folder:",
 	"Consultez le détail et le journal technique, puis vérifiez l'accès au dépôt avant de réessayer.": "Read the details and technical log, then check repository access before retrying.",

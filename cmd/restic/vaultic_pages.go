@@ -201,10 +201,11 @@ func vaulticSnapshotPage(p vaulticSnapshotParts) fyne.CanvasObject {
 	return container.NewBorder(
 		container.NewPadded(top),
 		container.NewPadded(vaulticSurface(container.NewVBox(
-			p.Details,
 			p.Explorer,
 			p.Restore,
-			container.NewGridWithColumns(2, p.DetailsButton, p.Compare),
+			widget.NewAccordion(widget.NewAccordionItem(vaulticT("Détails et comparaison"), container.NewVBox(
+				p.Details, container.NewGridWithColumns(2, p.DetailsButton, p.Compare),
+			))),
 		))),
 		nil, nil,
 		container.NewPadded(vaulticSurface(container.NewStack(p.List, p.Empty))),

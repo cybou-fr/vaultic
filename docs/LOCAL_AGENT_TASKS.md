@@ -59,6 +59,63 @@ and that stale file pickers cannot edit another profile. Preserve the existing
 safe restore and retention behavior. The new Overview cards are not proof
 that a snapshot still exists or that restoration was verified.
 
+## Third implementation increment — everyday UX
+
+The following new commits are already in main. Do not duplicate them.
+
+- `85082c9`: searchable loaded snapshot metadata (host/date/path/ID),
+  distinct no-match state, count and explicit repository context; filtering
+  clears the old selection and comparisons use the full loaded list.
+- `d5cae56`: global persisted backup/retention activity with text and outcome
+  filters, selected details, and a separate technical session log.
+- `acea727`: manual backup target shown explicitly; advanced profile controls
+  folded away; no empty active-repository panel on first setup; restore CTA
+  guides missing repository/password; separate Overview repository widget;
+  encryption-password recovery warning.
+- `52efd2f`: successful selective/full restore offers opening the destination;
+  comparison uses the originally captured repository; activity gives advice
+  based on actual outcomes, not guessed causes.
+- The following documentation/layout commit collapses restore details and
+  comparison so the timeline gets more space, and labels activity scope
+  accurately. Restore outcomes are not yet persisted in the activity history.
+
+Verification performed in this chat: two isolated Go 1.23.2 tests of the
+copied pure snapshot and activity filtering functions passed (12 table
+cases, with minimal data/localization stubs). This is not a full package
+test. Full repository clone and native Fyne build unavailable in this
+environment (GitHub DNS blocked, required Go 1.26 toolchain unavailable).
+All UI regression tests are added but not executed here.
+
+### Native acceptance for this increment
+
+1. Run gofmt on all modified Go files, catalog coverage/stale-key checks,
+   then the full Vaultic suite. Fix any integration or compilation errors.
+2. Open Restore with no repository, with no password, and with a connected
+   repository. Verify contextual navigation/focus without an automatic
+   network request. Load snapshots, filter by path/date/host/ID, select a
+   filtered row, clear filters and switch repositories. Confirm the
+   selected snapshot ID is always correct and comparison still offers all
+   loaded snapshots.
+3. Activity: verify mixed profiles, interrupted/skipped/failure/success,
+   filtering, unchanged refresh and details, and that clearing the session
+   log does not delete persisted history. Verify localization and long
+   repository paths; the activity page currently includes only backups
+   and retention, not restores.
+4. Restore a harmless synthetic file and a complete disposable snapshot.
+   Confirm the open-folder action appears only after engine success; verify
+   the folder opens on Windows, and no completion action appears on error
+   or cancellation. Opening a folder is not verification of future
+   recoverability. Test the comparison dialog after repository changes.
+5. Native layout: first launch, backup sources, Restore and Activity at
+   minimum window and 100/125/150/200% DPI, French and English. Ensure the
+   actual list remains visible and the folded advanced panels are accessible.
+   Capture before/after screenshots. Improve scrolling/layout as necessary.
+6. Next UX work: persistent, typed restore/verification outcomes (without
+   counting restore as backup evidence); compact protection status with
+   explicit recency and uncertainty; first-backup walkthrough with resume;
+   meaningful structured error categories; accessible empty/loading states.
+   Do not design new decorative components before validating the real UI.
+
 ## P0 — Native toolchain and current baseline
 
 1. Inspect git status, HEAD, go version, go env, C toolchain and existing

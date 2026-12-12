@@ -42,3 +42,14 @@ repository suite. Run the actual tests at the current main revision.
 
 Native UI, full engine, race detector, vulnerability scan and installation
 remain required. Source-level changes alone are not release evidence.
+
+## Everyday UX — 12 December 2026
+
+| Scenario | Evidence |
+| --- | --- |
+| Snapshot metadata search (date, host, path, ID, empty/no-match) | PASS: six cases in isolated copied pure function; full Fyne regression added, not run |
+| Activity status and text filtering | PASS: six cases in isolated copied pure function; Fyne refresh/selection tests added, not run |
+| Restore selection invalidation and repository switch | Regression added, native verification pending |
+| Opening destination after successful restoration | Source implemented; native Windows verification pending |
+| Activity guidance and accurate scope | Regression added, not run |
+| Native first-run/backup/restore/activity layout | BLOCKED in remote environment; local screenshots required |
