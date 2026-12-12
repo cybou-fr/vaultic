@@ -183,13 +183,23 @@ func TestVaulticRetentionDeletesOnlyThePreviewedSnapshotsOnARealRepository(t *te
 		idsB = append(idsB, id)
 	}
 
+	// The same host and source path alone must not confer ownership.
+	legacyID, _, err := e2eBackup(t, repo, e2ePassword, []string{dirA})
+	if err != nil {
+		t.Fatal(err)
+	}
+	foreignID, _, err := e2eBackup(t, repo, e2ePassword, []string{dirA}, retentionTestOtherID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	host, _ := os.Hostname()
 	sourcesA, err := vaulticSourcesForBackup(repo, []string{dirA})
 	if err != nil {
 		t.Fatal(err)
 	}
 	all, err := vaulticListSnapshots(ctx, opts)
-	if err != nil || len(all) != 7 {
+	if err != nil || len(all) != 9 {
 		t.Fatalf("listing: %d snapshots, %v", len(all), err)
 	}
 	now := time.Now()
@@ -197,7 +207,7 @@ func TestVaulticRetentionDeletesOnlyThePreviewedSnapshotsOnARealRepository(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(preview.Keep) != 2 || len(preview.Remove) != 3 || preview.Others != 2 {
+	if len(preview.Keep) != 2 || len(preview.Remove) != 3 || preview.Others != 4 {
 		t.Fatalf("preview: keep=%d remove=%d others=%d", len(preview.Keep), len(preview.Remove), preview.Others)
 	}
 	ids, err := vaulticConfirmRetention(preview, all, host, sourcesA, now)
@@ -212,7 +222,7 @@ func TestVaulticRetentionDeletesOnlyThePreviewedSnapshotsOnARealRepository(t *te
 	}
 
 	after, err := vaulticListSnapshots(ctx, opts)
-	if err != nil || len(after) != 4 {
+	if err != nil || len(after) != 6 {
 		t.Fatalf("after: %d snapshots, %v", len(after), err)
 	}
 	present := map[string]bool{}
@@ -225,9 +235,9 @@ func TestVaulticRetentionDeletesOnlyThePreviewedSnapshotsOnARealRepository(t *te
 			t.Fatalf("A snapshot %d: present=%v want %v", i, present[id], want)
 		}
 	}
-	for _, id := range idsB {
+	for _, id := range append(idsB, legacyID, foreignID) {
 		if !present[id] {
-			t.Fatal("a snapshot of another profile was deleted")
+			t.Fatal("an untagged or foreign snapshot was deleted")
 		}
 	}
 	// What remains restores exactly, and the repository is consistent.

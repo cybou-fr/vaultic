@@ -369,3 +369,27 @@ func TestVaulticHistoryEvidenceRequiresBothConfigurationIDs(t *testing.T) {
 		t.Fatal("legacy activity must remain visible")
 	}
 }
+
+func TestVaulticScheduledSlotDoesNotMatchReplacementIdentity(t *testing.T) {
+	a := "0123456789abcdef0123456789abcdef"
+	b := "fedcba9876543210fedcba9876543210"
+	depot := "11111111111111111111111111111111"
+	slot := time.Now().UTC()
+	h := newVaulticHistoryStore(filepath.Join(t.TempDir(), "history.json"))
+	r := vaulticRunRecord{ID: "scheduled-id", Profile: "Documents", ProfileID: a, DepotID: depot, Repository: "local:/repo", Trigger: vaulticTriggerScheduled, Status: vaulticStatusInterrupted, Slot: &slot}
+	if err := h.Append(r); err != nil {
+		t.Fatal(err)
+	}
+	job := vaulticJob{Profile: "Renamed", ProfileID: a, DepotID: depot, Repository: "local:/repo", Trigger: vaulticTriggerScheduled, Slot: slot}
+	if !h.hasScheduledSlot(job) {
+		t.Fatal("rename lost the original scheduled checkpoint")
+	}
+	job.Profile, job.ProfileID = "Documents", b
+	if h.hasScheduledSlot(job) {
+		t.Fatal("replacement profile inherited another profile's slot")
+	}
+	job.ProfileID, job.DepotID = a, "22222222222222222222222222222222"
+	if h.hasScheduledSlot(job) {
+		t.Fatal("replacement depot inherited another depot's slot")
+	}
+}

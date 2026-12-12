@@ -50,3 +50,21 @@ func TestVaulticIdentityMigrationRefusesDuplicateAndFutureVersion(t *testing.T) 
 		t.Fatal("future settings must be rejected")
 	}
 }
+
+func TestVaulticConfiguredDepotIDRefusesMissingAndAmbiguousAddress(t *testing.T) {
+	a := "0123456789abcdef0123456789abcdef"
+	b := "fedcba9876543210fedcba9876543210"
+	depots := []vaulticDepot{{ID: a, Location: "local:/repo"}}
+	if got := vaulticConfiguredDepotID(depots, "local:/repo"); got != a {
+		t.Fatalf("configured depot: %q", got)
+	}
+	for _, location := range []string{"", "local:/other"} {
+		if got := vaulticConfiguredDepotID(depots, location); got != "" {
+			t.Fatalf("unexpected identity for %q: %q", location, got)
+		}
+	}
+	depots = append(depots, vaulticDepot{ID: b, Location: "local:/repo"})
+	if got := vaulticConfiguredDepotID(depots, "local:/repo"); got != "" {
+		t.Fatal("duplicate configured address must not be attributed")
+	}
+}
