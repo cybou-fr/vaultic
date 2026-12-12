@@ -86,11 +86,15 @@ func newVaulticActivityController(history *vaulticHistoryStore) *vaulticActivity
 			return
 		}
 		r := c.visible[id]
-		c.detail.Objects = []fyne.CanvasObject{
-			vaulticWrappedLabel(vaulticT("Profil") + " : " + r.Profile),
-			vaulticWrappedLabel(vaulticT("Dépôt de destination") + " : " + vaulticSafeLocation(r.Repository)),
-			vaulticHistoryRow(r, time.Local),
+		c.detail.Objects = nil
+		if r.Trigger != vaulticTriggerVerification {
+			c.detail.Add(vaulticWrappedLabel(vaulticT("Profil") + " : " + r.Profile))
 		}
+		c.detail.Add(vaulticWrappedLabel(vaulticT("Dépôt de destination") + " : " + vaulticSafeLocation(r.Repository)))
+		if r.Trigger == vaulticTriggerVerification {
+			c.detail.Add(vaulticWrappedLabel(vaulticT("Instantané") + " : " + r.SnapshotID))
+		}
+		c.detail.Add(vaulticHistoryRow(r, time.Local))
 		if advice := vaulticActivityAdvice(r); advice != "" {
 			c.detail.Add(vaulticWrappedLabel(advice))
 		}

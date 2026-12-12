@@ -111,9 +111,14 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 			dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Actualisez la liste des instantanés."), w)
 			return
 		}
+		if binding.valid() && c.sampleBinding(repository) != binding {
+			dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Actualisez la liste des instantanés."), w)
+			return
+		}
 		v := result.Versions[selected]
 		vaulticOpenExplorerAtPath(c.hooks.App, v.Snapshot, func(title string, operation func(context.Context, global.Options) error) {
-			if !vaulticRepositoryContextMatches(repository, c.hooks.ActiveRepository()) {
+			if !vaulticRepositoryContextMatches(repository, c.hooks.ActiveRepository()) ||
+				(binding.valid() && c.sampleBinding(repository) != binding) {
 				dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Actualisez la liste des instantanés."), w)
 				return
 			}

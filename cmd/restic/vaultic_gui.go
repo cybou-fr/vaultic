@@ -488,6 +488,8 @@ func vaulticMain(startHidden bool) {
 				"\n" + vaulticT("Dernière tentative") + " : " + attempt +
 				"\n" + vaulticT("Fréquence") + " : " + sum.Schedule +
 				"\n" + vaulticT("Prochaine exécution") + " : " + sum.Next
+			sample, sampleFound := historyStore.LastSampleForSnapshot(depotID, nativeID, last.SnapshotID)
+			body += "\n" + vaulticT("Test de restauration du dernier instantané") + " : " + vaulticSampleSummary(sample, hasLast && bindingReady && sampleFound, h.Location())
 			if sum.Warning != "" && problem == "" {
 				body += "\n" + sum.Warning
 			}

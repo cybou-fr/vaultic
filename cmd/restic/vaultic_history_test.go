@@ -418,3 +418,38 @@ func TestVaulticNativeHistoryEvidenceExcludesPreBindingRecords(t *testing.T) {
 		t.Fatal("historical activity was lost")
 	}
 }
+
+
+func TestVaulticSampleEvidenceIsScopedAndNeverBackupEvidence(t *testing.T) {
+	profile, depot := strings.Repeat("a", 32), strings.Repeat("b", 32)
+	native, snapshot := strings.Repeat("c", 64), strings.Repeat("d", 64)
+	h := newVaulticHistoryStore(filepath.Join(t.TempDir(), "history.json"))
+	backup := vaulticRunRecord{ID: "backup", ProfileID: profile, DepotID: depot, ResticID: native, SnapshotID: snapshot, Trigger: vaulticTriggerManual, Status: vaulticStatusSuccess}
+	sample := backup
+	sample.ID, sample.Trigger, sample.Files = "sample", vaulticTriggerVerification, 1
+	for _, record := range []vaulticRunRecord{backup, sample} {
+		if err := h.checkpoint(record); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, ok := h.LastSuccessForIdentity(profile, depot, native); !ok || got.ID != backup.ID {
+		t.Fatalf("verification counted as backup: %+v", got)
+	}
+	if got, ok := h.LastSampleForSnapshot(depot, native, snapshot); !ok || got.ID != sample.ID {
+		t.Fatalf("missing sample: %+v", got)
+	}
+	if _, ok := h.LastSampleForSnapshot(depot, native, strings.Repeat("e", 64)); ok {
+		t.Fatal("different snapshot inherited test evidence")
+	}
+	if _, ok := h.LastSampleForSnapshot(depot, strings.Repeat("e", 64), snapshot); ok {
+		t.Fatal("different repository inherited test evidence")
+	}
+	sample.ID, sample.Status = "newer-sample", vaulticStatusRunning
+	if err := h.checkpoint(sample); err != nil {
+		t.Fatal(err)
+	}
+	h = newVaulticHistoryStore(h.path)
+	if got, ok := h.LastSampleForSnapshot(depot, native, snapshot); !ok || got.Status != vaulticStatusInterrupted {
+		t.Fatalf("interrupted test hidden by older success: %+v", got)
+	}
+}

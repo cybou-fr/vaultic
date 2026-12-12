@@ -3,6 +3,10 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Test de restauration du dernier instantané": "Latest snapshot restore test",
+	"Aucun test enregistré pour cet instantané.": "No test recorded for this snapshot.",
+	"1 fichier vérifié (%s) · %s": "1 file verified (%s) · %s",
+	"Instantané": "Snapshot",
 	"Test de restauration": "Restore test",
 	"Test interrompu : résultat inconnu. Un dossier temporaire peut subsister.": "Test interrupted: outcome unknown. A temporary folder may remain.",
 	"Tester la restauration de ce fichier…": "Test restoration of this file…",
@@ -35,7 +39,7 @@ var vaulticEnglish = map[string]string{
 	"Dernière tentative annulée": "Last attempt cancelled",
 	"Sauvegarde réussie enregistrée": "Recorded successful backup",
 	"Aucune preuve de sauvegarde": "No backup evidence",
-	"Seules les sauvegardes liées aux identifiants actuels sont comptées ici. Les anciennes opérations restent dans Activité. La présence des instantanés et la restauration ne sont pas vérifiées.": "Only backups linked to the current identifiers are counted here. Older operations remain in Activity. Snapshot availability and restoration have not been verified.",
+	"Les résultats concernent les identifiants actuels. Un test de restauration ne vérifie qu'un fichier, à une date donnée, et ne garantit ni la présence actuelle de l'instantané ni une restauration complète.": "Results refer to the current identifiers. A restore test verifies only one file at a given time and does not guarantee current snapshot availability or full recovery.",
 	"Nom ou chemin du fichier": "File name or path",
 	"Recherche dans les %d instantanés les plus récents du dépôt. Maximum %d résultats. La recherche peut être annulée.": "Search the %d newest snapshots in the repository. At most %d results. Search can be cancelled.",
 	"Retrouver un fichier": "Find a file",

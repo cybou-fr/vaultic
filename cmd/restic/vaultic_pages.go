@@ -72,7 +72,7 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 	if p.Protection != nil {
 		content.Add(vaulticSurface(container.NewVBox(
 			vaulticHeading(vaulticT("Protection par profil"), 19),
-			vaulticWrappedLabel(vaulticT("Seules les sauvegardes liées aux identifiants actuels sont comptées ici. Les anciennes opérations restent dans Activité. La présence des instantanés et la restauration ne sont pas vérifiées.")),
+			vaulticWrappedLabel(vaulticT("Les résultats concernent les identifiants actuels. Un test de restauration ne vérifie qu'un fichier, à une date donnée, et ne garantit ni la présence actuelle de l'instantané ni une restauration complète.")),
 			p.Protection,
 		)))
 	}
