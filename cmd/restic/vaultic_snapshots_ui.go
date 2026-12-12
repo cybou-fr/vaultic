@@ -201,7 +201,7 @@ func (c *vaulticSnapshotsController) UpdateState(busy bool) {
 	} else {
 		c.Search.Disable()
 	}
-	vaulticSetButtonEnabled(c.FindFile, !busy && c.loaded && len(c.snapshots) > 0)
+	vaulticSetButtonEnabled(c.FindFile, !busy && c.hooks.ActiveRepository() != "")
 	canUse := !busy && c.selected >= 0 && c.selected < len(c.visible)
 	vaulticSetButtonEnabled(c.Explorer, canUse)
 	vaulticSetButtonEnabled(c.Restore, canUse)

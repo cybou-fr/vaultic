@@ -123,3 +123,21 @@ func TestVaulticSnapshotSearchUsesMetadataAndClearsSelection(t *testing.T) {
 		t.Fatal("search must not carry over to another repository")
 	}
 }
+
+// File-first recovery should not require browsing snapshot metadata first.
+func TestVaulticFindFileAvailableBeforeSnapshotListing(t *testing.T) {
+	c, _ := newSnapshotsFixture(t)
+	c.UpdateState(false)
+	if c.FindFile.Disabled() || c.loaded {
+		t.Fatal("configured repository must allow direct file search")
+	}
+	c.UpdateState(true)
+	if !c.FindFile.Disabled() {
+		t.Fatal("file search must respect the engine gate")
+	}
+	c.hooks.ActiveRepository = func() string { return "" }
+	c.UpdateState(false)
+	if !c.FindFile.Disabled() {
+		t.Fatal("search must require an explicit repository")
+	}
+}

@@ -734,18 +734,29 @@ func vaulticMain(startHidden bool) {
 	// The restore page explains missing configuration instead of letting the
 	// user encounter a generic missing-information dialog.
 	reloadSnapshots := snapshots.Refresh.OnTapped
-	snapshots.Refresh.OnTapped = func() {
+	findFile := snapshots.FindFile.OnTapped
+	restoreReady := func() bool {
 		if busy.Load() {
-			return
+			return false
 		}
 		if repos.Active() == "" || repos.Password.Text == "" {
 			navigate(vaulticPageRepositories)
 			if repos.Active() != "" {
 				w.Canvas().Focus(repos.Password)
 			}
-			return
+			return false
 		}
-		reloadSnapshots()
+		return true
+	}
+	snapshots.FindFile.OnTapped = func() {
+		if restoreReady() {
+			findFile()
+		}
+	}
+	snapshots.Refresh.OnTapped = func() {
+		if restoreReady() {
+			reloadSnapshots()
+		}
 	}
 	viewSnapshots.OnTapped = func() { navigate(vaulticPageSnapshots) }
 	viewStorage.OnTapped = func() { navigate(vaulticPageStorage) }

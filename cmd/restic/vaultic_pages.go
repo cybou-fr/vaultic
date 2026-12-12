@@ -191,10 +191,10 @@ func vaulticSnapshotPage(p vaulticSnapshotParts) fyne.CanvasObject {
 	if p.RepositoryContext != nil {
 		top.Add(p.RepositoryContext)
 	}
-	top.Add(p.Refresh)
 	if p.FindFile != nil {
 		top.Add(p.FindFile)
 	}
+	top.Add(p.Refresh)
 	if p.Search != nil {
 		top.Add(p.Search)
 	}

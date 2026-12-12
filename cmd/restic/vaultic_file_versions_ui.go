@@ -18,13 +18,12 @@ import (
 func (c *vaulticSnapshotsController) findFileVersions() {
 	w := c.hooks.Window
 	repository := c.hooks.ActiveRepository()
-	snapshots := append([]vaulticSnapshot(nil), c.snapshots...)
-	if repository == "" || len(snapshots) == 0 {
+	if repository == "" {
 		return
 	}
 	query := widget.NewEntry()
 	query.SetPlaceHolder(vaulticT("Nom ou chemin du fichier"))
-	scope := vaulticWrappedLabel(fmt.Sprintf(vaulticT("Recherche dans les %d instantanés les plus récents chargés, sur %d. Maximum %d résultats. La recherche peut être annulée."), min(len(snapshots), vaulticVersionSnapshotLimit), len(snapshots), vaulticVersionResultLimit))
+	scope := vaulticWrappedLabel(fmt.Sprintf(vaulticT("Recherche dans les %d instantanés les plus récents du dépôt. Maximum %d résultats. La recherche peut être annulée."), vaulticVersionSnapshotLimit, vaulticVersionResultLimit))
 	content := container.NewVBox(vaulticWrappedLabel(vaulticSafeLocation(repository)), scope, query)
 	dialog.NewCustomConfirm(vaulticT("Retrouver un fichier"), vaulticT("Rechercher"), vaulticT("Annuler"), content, func(ok bool) {
 		if !ok || strings.TrimSpace(query.Text) == "" {
@@ -42,7 +41,10 @@ func (c *vaulticSnapshotsController) findFileVersions() {
 			}
 			ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 			defer cancel()
-			var err error
+			snapshots, err := vaulticListSnapshots(ctx, g)
+			if err != nil {
+				return err
+			}
 			result, err = vaulticFindFileVersions(ctx, snapshots, term, func(ctx context.Context, id, term string, limit int) ([]vaulticSnapshotNode, bool, error) {
 				if !vaulticFullSnapshotID.MatchString(id) {
 					return nil, false, errors.New(vaulticT("Identifiant d'instantané invalide"))
@@ -76,7 +78,7 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 			return
 		}
 		v := result.Versions[id]
-		obj.(*widget.Label).SetText(v.Node.Path + " · " + vaulticFormatMoment(v.Snapshot.Time, time.Local))
+		obj.(*widget.Label).SetText(vaulticFormatMoment(v.Snapshot.Time, time.Local) + " · " + v.Node.Path)
 	})
 	list.OnSelected = func(id widget.ListItemID) {
 		if id < 0 || id >= len(result.Versions) {
