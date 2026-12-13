@@ -212,3 +212,7 @@ English: [README.en.md](README.en.md).
 ### Test de restauration (version de développement)
 
 Depuis Restaurer → Retrouver un fichier, sélectionnez une version et lancez le test. Un fichier ordinaire de 64 Mio maximum est restauré dans un dossier temporaire, vérifié par restic et nettoyé. Le résultat local est lié au dépôt et à l'identifiant complet de l'instantané, sans enregistrer le chemin du fichier. Ce test ne garantit pas la restauration complète ni la présence future de l'instantané. En cas d'arrêt brutal, une copie temporaire peut subsister. L'acceptation native de cette fonctionnalité reste à effectuer.
+
+### Première sauvegarde guidée (version de développement)
+
+La vue d'ensemble indique l'étape suivante : choix des sources, destination, confirmation du dépôt et du mot de passe, puis vérification avant le lancement explicite. Les réglages déjà enregistrés permettent de reprendre la préparation. La planification reste distincte et aucun mot de passe supplémentaire n'est enregistré par ce guide. L'acceptation native de ces évolutions est encore requise.

@@ -105,3 +105,13 @@ Exact final native helper and test Git blobs verified locally. Full build remain
 | Native cancellation, disk/permissions, crash and reparse-point containment | Pending |
 
 Two exact committed Go blobs verified and gofmt clean; no integrated engine or Fyne verification.
+
+## Guided first backup — 13 December 2026
+
+| Scenario | Evidence |
+| --- | --- |
+| Setup progress (10 transitions, including restart-equivalent missing password and replaced binding) | PASS: isolated Go race test |
+| Review rejects changes to sources, exclusions, profile and repository IDs (8 cases plus unchanged review) | PASS: isolated Go race test |
+| Guide navigation, first backup, cancellation, persisted settings, keyboard and DPI | Native/integrated acceptance pending |
+
+Exact committed pure logic and test blobs matched; gofmt clean for these two files. No native build or restic integration claim.

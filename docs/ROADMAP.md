@@ -86,3 +86,7 @@ Native restic config validation, explicit target binding and strict backup evide
 ## Scoped recovery verification — initial source implementation
 
 One-file restore tests, native content verification, persisted scoped outcomes and Overview/Activity presentation are in main. See [UX acceptance](UX_ACCEPTANCE.md). Native integration and cleanup safety acceptance, independent crash journal, guided onboarding and visual/usability testing remain open.
+
+## Guided first backup — initial source implementation
+
+The Overview guide and explicit review/return navigation are in main. See [UX acceptance](UX_ACCEPTANCE.md). Next milestone is native baseline repair, real visual refinement and usability testing, not another batch of unverified GUI features.

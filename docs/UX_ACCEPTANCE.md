@@ -339,3 +339,66 @@ existing scheduler crash and retention regression suites still pass.
 Next: native baseline repair and Smart Onboarding; improve recovery
 verification only after the integrated engine/cleanup behavior is proven.
 No release without approval.
+
+
+## Guided first backup — 13 December 2026
+
+Implemented in main:
+
+- `e14648c`: the Overview guides the current profile through choosing
+  sources, selecting a destination, entering the password/confirming the
+  authenticated repository binding, and reviewing the first manual backup.
+  The guide derives its state from current settings and scoped backup
+  history, rather than a separate persisted wizard flag. It reuses existing
+  source/repository controllers and does not store passwords or enable
+  schedules. A review displays sources, exclusions and safe destination.
+  The final confirmation checks the current profile, both repository IDs,
+  sources, exclusions, credential presence and busy state again.
+- `3b78b74`: explicit Continue setup links in source and repository
+  configuration return to the top of Overview. Guide actions disappear
+  once matching backup history is available. The separate manual backup
+  workflow is retained for experienced users.
+
+Verification: two exact committed files (vaultic_onboarding.go blob
+b6f1df6cf270ae126838657b85b10d255710c6ee and vaultic_onboarding_test.go
+blob 9ccee45a59d27e296563cfc90313ad547c1ce831) were copied and hashes
+verified in the Linux container. Go 1.23.2,
+GO111MODULE=off GOTOOLCHAIN=local go test -race -v -count=1 . passed
+both test functions (10 progress transitions, 8 changed-review cases
+plus unchanged review). gofmt -l reported no changes for those two files.
+No Fyne or actual backup engine was linked or executed. Repository clone
+remains blocked by DNS and required Go 1.26 is not installed here.
+
+The guide is integrated into the existing Overview rather than a separate
+modal wizard. A successful scoped backup record is historical evidence,
+not proof that all currently selected sources are covered, that a repository
+is reachable now, or that restoration is verified. A later source edit
+does not by itself reset historical backup evidence. No automatic backup
+is triggered by the guide, including at the last step. Existing previously
+configured schedules are not changed by it.
+
+### Native acceptance and visual quality gate
+
+Before adding more functionality or publishing a release, the local agent
+must compile current main and repair integration regressions, run full
+formatting/localization checks, targeted GUI tests, restic integration,
+native race/security/release checks, then record actual native screenshots.
+
+Test the guide with fresh settings, sources-first and repository-first
+configuration, create/connect existing repository, missing/wrong password,
+failed connection/persistence, return links, restart mid-setup, cancel
+review, changed sources/exclusions/destination/profile while confirmation
+is open, busy engine, failed/cancelled first backup, successful first
+backup and later password wipe. Test French and English. Ensure sources
+and credentials are never silently changed or stored by the guide. Check
+that an existing user can still restore without completing the guide.
+
+Visual review: use synthetic data only; capture Overview, first backup,
+Repositories, Restore, Activity and verification screens at 100/125/150/200%
+DPI and minimum supported window size. Check clipping, wrapping, keyboard
+focus, scroll reachability, state contrast and visible primary actions.
+Use observed screenshots and scenario timings to prioritize changes;
+do not infer visual quality from the source or chat mockups. Test
+usability with at least five consenting participants and report raw
+completion/action/time/error counts against the UX acceptance contract.
+No release before native and safety gates are satisfied.
