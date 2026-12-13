@@ -65,18 +65,25 @@ func vaulticConfirmFirstBackup(w fyne.Window, reviewed vaulticFirstBackupReview,
 	if len(reviewed.Excludes) != 0 {
 		excludes.SetText(strings.Join(reviewed.Excludes, "\n"))
 	}
+	destination := reviewed.Repository
+	if vaulticLocalRepository(destination) {
+		destination = vaulticResolvedRepository(destination)
+	}
+	warning := vaulticWrappedLabel(vaulticT("Conservez le mot de passe de chiffrement en lieu sûr. Sans une clé utilisable, Vaultic ne peut pas récupérer vos données."))
+	warning.Importance = widget.WarningImportance
 	body := container.NewVBox(
 		vaulticWrappedLabel(vaulticT("Profil")+" : "+reviewed.ProfileName),
-		vaulticWrappedLabel(vaulticT("Destination de la sauvegarde manuelle")+" : "+vaulticSafeLocation(reviewed.Repository)),
+		vaulticWrappedLabel(vaulticT("Destination de la sauvegarde manuelle")+" : "+vaulticSafeLocation(destination)),
+		warning,
 		vaulticWrappedLabel(vaulticT("Sources")),
 		sources,
 		vaulticWrappedLabel(vaulticT("Exclusions")),
 		excludes,
-		vaulticWrappedLabel(vaulticT("Conservez le mot de passe de chiffrement en lieu sûr. Sans une clé utilisable, Vaultic ne peut pas récupérer vos données.")),
 		vaulticWrappedLabel(vaulticT("Cette action lance une seule sauvegarde. La planification peut être configurée séparément.")),
 	)
 	scroll := container.NewVScroll(body)
-	scroll.SetMinSize(fyne.NewSize(340, 220))
+	size := w.Canvas().Size()
+	scroll.SetMinSize(fyne.NewSize(min(620, size.Width-80), min(420, size.Height-150)))
 	dialog.NewCustomConfirm(vaulticT("Vérifier la première sauvegarde"), vaulticT("Sauvegarder maintenant"), vaulticT("Annuler"), scroll, func(ok bool) {
 		if !ok {
 			return
