@@ -1,10 +1,13 @@
 package main
 
 import (
+	"image"
 	"image/color"
+	"image/draw"
 	"math"
 	"testing"
 
+	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
 )
 
@@ -37,6 +40,28 @@ func vaulticContrastRatio(a, b color.Color) float64 {
 	}
 	x, y := luminance(a), luminance(b)
 	return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+}
+
+func TestVaulticFocusedButtonContrast(t *testing.T) {
+	appearance := &vaulticVisualTheme{}
+	focus := image.NewUniform(appearance.Color(theme.ColorNameFocus, theme.VariantDark))
+	for _, tc := range []struct {
+		background, foreground fyne.ThemeColorName
+	}{
+		{theme.ColorNameButton, theme.ColorNameForeground},
+		{theme.ColorNamePrimary, theme.ColorNameForegroundOnPrimary},
+	} {
+		pixel := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		pixel.Set(0, 0, appearance.Color(tc.background, theme.VariantDark))
+		draw.Draw(pixel, pixel.Bounds(), focus, image.Point{}, draw.Over)
+		bg := pixel.At(0, 0)
+		if ratio := vaulticContrastRatio(bg, appearance.Color(tc.foreground, theme.VariantDark)); ratio < 4.5 {
+			t.Errorf("focused %s text contrast %.2f", tc.background, ratio)
+		}
+		if ratio := vaulticContrastRatio(bg, vaulticSidebar); ratio < 3 {
+			t.Errorf("focused %s sidebar contrast %.2f", tc.background, ratio)
+		}
+	}
 }
 
 func TestVaulticPaletteContrast(t *testing.T) {

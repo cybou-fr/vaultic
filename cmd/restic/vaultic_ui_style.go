@@ -36,8 +36,12 @@ func (*vaulticVisualTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVar
 		return vaulticBackground
 	case theme.ColorNameForeground:
 		return vaulticText
-	case theme.ColorNamePrimary, theme.ColorNameFocus, theme.ColorNameHyperlink:
+	case theme.ColorNamePrimary, theme.ColorNameHyperlink:
 		return vaulticAccent
+	case theme.ColorNameFocus:
+		// Fyne blends focus over both dark buttons and bright primary actions.
+		// Keep their light and dark foregrounds readable respectively.
+		return color.NRGBA{R: 65, G: 143, B: 255, A: 170}
 	case theme.ColorNameButton:
 		return vaulticPanelRaised
 	case theme.ColorNameDisabledButton:
