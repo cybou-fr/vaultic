@@ -15,6 +15,7 @@ import (
 	"github.com/go-ole/go-ole"
 	"github.com/restic/restic/internal/errors"
 	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
 )
 
 // HRESULT is a custom type for the windows api HRESULT type.
@@ -1137,6 +1138,12 @@ func getProviderID(provider string) (*ole.GUID, error) {
 
 	comInterface, err := ole.CreateInstance(CLSID_VSS_COORDINATOR, UIID_IVSS_ADMIN)
 	if err != nil {
+		// A standard account may read provider registrations even when COM
+		// denies IVssAdmin. Resolve only the requested ID. Snapshot creation
+		// still goes through VSS with the caller's original permissions.
+		if e, ok := err.(*ole.OleError); ok && HRESULT(uint32(e.Code())) == E_ACCESSDENIED {
+			return registeredProviderID(provider)
+		}
 		return nil, err
 	}
 	defer comInterface.Release()
@@ -1173,6 +1180,51 @@ func getProviderID(provider string) (*ole.GUID, error) {
 			return &props.provider.providerID, nil
 		}
 	}
+}
+
+func registeredProviderID(provider string) (*ole.GUID, error) {
+	root, err := registry.OpenKey(registry.LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Services\VSS\Providers`, registry.ENUMERATE_SUB_KEYS)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	keys, err := root.ReadSubKeyNames(-1)
+	if err != nil {
+		return nil, err
+	}
+	want := ole.NewGUID(provider)
+	var match *ole.GUID
+	for _, key := range keys {
+		id := ole.NewGUID(key)
+		if id == nil {
+			continue
+		}
+		if want != nil {
+			if *id == *want {
+				return id, nil
+			}
+			continue
+		}
+		entry, err := registry.OpenKey(root, key, registry.QUERY_VALUE)
+		if err != nil {
+			return nil, err
+		}
+		name, _, err := entry.GetStringValue("")
+		entry.Close()
+		if err != nil {
+			return nil, err
+		}
+		if strings.EqualFold(name, provider) {
+			if match != nil {
+				return nil, errors.Errorf("ambiguous VSS provider %q", provider)
+			}
+			match = id
+		}
+	}
+	if match == nil {
+		return nil, errors.Errorf("invalid VSS provider %q", provider)
+	}
+	return match, nil
 }
 
 // asyncCallFunc is the callback type for callAsyncFunctionAndWait.
