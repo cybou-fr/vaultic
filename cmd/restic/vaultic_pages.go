@@ -59,13 +59,14 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 	)
 	nextBody := container.NewVBox(vaulticHeading(vaulticT("Prochaine étape"), 19))
 	nextBody.Add(p.NextStep)
-	nextBody.Add(container.NewGridWithColumns(2, p.StartBackup, p.ViewSnapshots))
+	nextBody.Add(p.StartBackup)
+	nextBody.Add(p.ViewSnapshots)
 	if p.FirstGuide != nil {
 		nextBody.Add(p.FirstGuide)
 	}
 	nextStep := vaulticSurface(nextBody)
 	content := container.NewVBox(
-		vaulticPageHeading(vaulticT("Vue d’ensemble"), vaulticT("Protection de vos données")),
+		vaulticHeading(vaulticT("Vue d’ensemble"), 26),
 	)
 	if p.ProtectionWarning != nil {
 		content.Add(p.ProtectionWarning)

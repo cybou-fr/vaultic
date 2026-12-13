@@ -94,7 +94,6 @@ var vaulticEnglish = map[string]string{
 	"Nouvelle destination proposée : ":                                      "Proposed new destination: ",
 	"Le dépôt actif a changé : vérifiez la destination proposée.":           "The active repository has changed: review the proposed destination.",
 	"Dernière tentative":                                                    "Last attempt",
-	"Protection de vos données":                                             "Protect your data",
 	"Protection par profil":                                                 "Protection by profile",
 	"\n\nLe dossier doit être vide. Aucun fichier existant ne sera écrasé.": "\n\nThe folder must be empty. Existing files will not be overwritten.",
 	"\n%d modification(s) détectée(s).\n":                                   "\n%d change(s) detected.\n",
