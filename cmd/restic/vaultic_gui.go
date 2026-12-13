@@ -785,8 +785,21 @@ func vaulticMain(startHidden bool) {
 	settingsPage := vaulticSettingsPage(background.Content, languageUI.Content, updateUI.Content, diagnosticsUI.Content)
 
 	pages := []fyne.CanvasObject{overviewPage, backupPage, snapshotPage, storagePage, checkPage, journalPage, repositoriesPage, settingsPage}
-	stopFocusFollow = vaulticKeepFocusVisible(w, append([]*container.Scroll{overviewPage, storagePage, checkPage, repositoriesPage, settingsPage}, backupScrolls...))
 	nav := vaulticNewNavigation(pages)
+	stopFocusFollow = vaulticKeepFocusVisible(w, func() []*container.Scroll {
+		visible := []*container.Scroll{nav.menu}
+		switch page := nav.Pages.Objects[0]; page {
+		case backupPage:
+			return append(visible, backupScrolls[backupTabs.SelectedIndex()])
+		case journalPage:
+			return append(visible, activity.Content)
+		default:
+			if scroll, ok := page.(*container.Scroll); ok {
+				return append(visible, scroll)
+			}
+			return visible
+		}
+	})
 	navigate := nav.Navigate
 	openProfile = func(name string) {
 		profiles.Select.SetSelected(name)

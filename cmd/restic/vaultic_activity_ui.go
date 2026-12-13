@@ -40,7 +40,7 @@ func vaulticFilterActivity(records []vaulticRunRecord, status, query string) []v
 }
 
 type vaulticActivityController struct {
-	Content  fyne.CanvasObject
+	Content  *container.Scroll
 	history  *vaulticHistoryStore
 	search   *widget.Entry
 	status   *widget.Select
@@ -105,13 +105,13 @@ func newVaulticActivityController(history *vaulticHistoryStore) *vaulticActivity
 	c.status.OnChanged = func(string) { c.applyFilter() }
 	details := container.NewVScroll(c.detail)
 	details.SetMinSize(fyne.NewSize(0, 100))
-	c.Content = container.NewBorder(
+	c.Content = container.NewVScroll(container.NewBorder(
 		container.NewVBox(
 			vaulticWrappedLabel(vaulticT("Historique local des sauvegardes, de la conservation et des tests de restauration.")),
 			c.search, c.status, c.count,
 		),
-		vaulticSurface(details), nil, nil, c.list,
-	)
+		vaulticSurface(details), nil, nil, vaulticListViewport(c.list),
+	))
 	c.Refresh()
 	return c
 }

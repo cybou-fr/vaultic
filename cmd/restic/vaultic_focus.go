@@ -63,7 +63,7 @@ func vaulticRevealFocused(canvas fyne.Canvas, scrolls []*container.Scroll) {
 }
 
 // vaulticKeepFocusVisible follows the keyboard focus for the life of the window.
-func vaulticKeepFocusVisible(w fyne.Window, scrolls []*container.Scroll) (stop func()) {
+func vaulticKeepFocusVisible(w fyne.Window, scrolls func() []*container.Scroll) (stop func()) {
 	done := make(chan struct{})
 	go func() {
 		ticker := time.NewTicker(120 * time.Millisecond)
@@ -77,7 +77,7 @@ func vaulticKeepFocusVisible(w fyne.Window, scrolls []*container.Scroll) (stop f
 				fyne.Do(func() {
 					if f := w.Canvas().Focused(); f != last {
 						last = f
-						vaulticRevealFocused(w.Canvas(), scrolls)
+						vaulticRevealFocused(w.Canvas(), scrolls())
 					}
 				})
 			}

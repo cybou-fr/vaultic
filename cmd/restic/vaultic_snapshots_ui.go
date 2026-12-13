@@ -109,6 +109,7 @@ func newVaulticSnapshotsController(hooks vaulticSnapshotsHooks) *vaulticSnapshot
 	c.Search = widget.NewEntry()
 	c.Search.SetPlaceHolder(vaulticT("Rechercher par date, machine, source ou identifiant"))
 	c.SearchCount = vaulticWrappedLabel("")
+	c.SearchCount.Hide()
 	c.Search.OnChanged = func(string) { c.applySearch() }
 	c.FindFile = widget.NewButtonWithIcon(vaulticT("Retrouver un fichier"), theme.SearchIcon(), c.findFileVersions)
 	c.FindFile.Importance = widget.HighImportance
@@ -177,6 +178,7 @@ func (c *vaulticSnapshotsController) Clear() {
 	c.loaded = false
 	c.Search.SetText("")
 	c.SearchCount.SetText("")
+	c.SearchCount.Hide()
 	c.resetSelection()
 	c.list.Refresh()
 	c.CountValue.Text = "—"
@@ -240,9 +242,11 @@ func vaulticFilterSnapshots(list []vaulticSnapshot, query string) []vaulticSnaps
 func (c *vaulticSnapshotsController) applySearch() {
 	c.visible = vaulticFilterSnapshots(c.snapshots, c.Search.Text)
 	if c.loaded {
+		c.SearchCount.Show()
 		c.SearchCount.SetText(fmt.Sprintf(vaulticT("%d sur %d instantané(s)"), len(c.visible), len(c.snapshots)))
 	} else {
 		c.SearchCount.SetText("")
+		c.SearchCount.Hide()
 	}
 	// A filtered index must never retain the identity of a previous row.
 	c.resetSelection()

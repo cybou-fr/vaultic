@@ -130,6 +130,13 @@ func vaulticWrappedLabel(text string) *widget.Label {
 	return label
 }
 
+// Keep several selectable rows visible even inside a scrolling page.
+func vaulticListViewport(objects ...fyne.CanvasObject) fyne.CanvasObject {
+	bounds := canvas.NewRectangle(color.Transparent)
+	bounds.SetMinSize(fyne.NewSize(0, 144))
+	return container.NewStack(append([]fyne.CanvasObject{bounds}, objects...)...)
+}
+
 func vaulticEmptyState(label *widget.Label) *fyne.Container {
 	label.Alignment = fyne.TextAlignCenter
 	return container.NewVBox(layout.NewSpacer(), label, layout.NewSpacer())

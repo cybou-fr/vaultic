@@ -58,12 +58,11 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 		),
 	)
 	nextBody := container.NewVBox(vaulticHeading(vaulticT("Prochaine étape"), 19))
+	nextBody.Add(p.NextStep)
+	nextBody.Add(container.NewGridWithColumns(2, p.StartBackup, p.ViewSnapshots))
 	if p.FirstGuide != nil {
 		nextBody.Add(p.FirstGuide)
 	}
-	nextBody.Add(p.NextStep)
-	nextBody.Add(p.StartBackup)
-	nextBody.Add(p.ViewSnapshots)
 	nextStep := vaulticSurface(nextBody)
 	content := container.NewVBox(
 		vaulticPageHeading(vaulticT("Vue d’ensemble"), vaulticT("Protection de vos données")),
@@ -203,15 +202,16 @@ type vaulticSnapshotParts struct {
 	List, Empty            fyne.CanvasObject
 }
 
-func vaulticSnapshotPage(p vaulticSnapshotParts) fyne.CanvasObject {
+func vaulticSnapshotPage(p vaulticSnapshotParts) *container.Scroll {
 	top := container.NewVBox(vaulticPageHeading(vaulticT("Restauration"), vaulticT("Parcourez les versions par date, comparez les changements et restaurez vos fichiers.")))
 	if p.RepositoryContext != nil {
 		top.Add(p.RepositoryContext)
 	}
 	if p.FindFile != nil {
-		top.Add(p.FindFile)
+		top.Add(container.NewGridWithColumns(2, p.FindFile, p.Refresh))
+	} else {
+		top.Add(p.Refresh)
 	}
-	top.Add(p.Refresh)
 	if p.Search != nil {
 		top.Add(p.Search)
 	}
@@ -219,18 +219,17 @@ func vaulticSnapshotPage(p vaulticSnapshotParts) fyne.CanvasObject {
 		top.Add(p.SearchCount)
 	}
 	top.Add(vaulticCaption(vaulticT("Chronologie des instantanés")))
-	return container.NewBorder(
+	return container.NewVScroll(container.NewBorder(
 		container.NewPadded(top),
 		container.NewPadded(vaulticSurface(container.NewVBox(
-			p.Explorer,
-			p.Restore,
+			container.NewGridWithColumns(2, p.Explorer, p.Restore),
 			widget.NewAccordion(widget.NewAccordionItem(vaulticT("Détails et comparaison"), container.NewVBox(
 				p.Details, container.NewGridWithColumns(2, p.DetailsButton, p.Compare),
 			))),
 		))),
 		nil, nil,
-		container.NewPadded(vaulticSurface(container.NewStack(p.List, p.Empty))),
-	)
+		container.NewPadded(vaulticSurface(vaulticListViewport(p.List, p.Empty))),
+	))
 }
 
 type vaulticStorageParts struct {
@@ -317,6 +316,7 @@ func vaulticSettingsPage(background, language, update, diagnostics fyne.CanvasOb
 // vaulticNavigation owns the sidebar, the page stack and the navigation state.
 type vaulticNavigation struct {
 	Sidebar fyne.CanvasObject
+	menu    *container.Scroll
 	Pages   *fyne.Container // stack showing the current page
 	pages   []fyne.CanvasObject
 	buttons []*widget.Button
@@ -343,10 +343,11 @@ func vaulticNewNavigation(pages []fyne.CanvasObject) *vaulticNavigation {
 		items = append(items, button)
 	}
 	brand := container.NewHBox(container.NewGridWrap(fyne.NewSize(40, 40), widget.NewIcon(vaulticAppIcon())), container.NewCenter(vaulticHeading(vaulticT("Vaultic"), 24)))
+	n.menu = container.NewVScroll(container.New(layout.NewCustomPaddedVBoxLayout(4), items...))
 	n.Sidebar = container.NewStack(canvas.NewRectangle(vaulticSidebar), container.NewPadded(container.NewBorder(
 		container.NewVBox(brand, widget.NewSeparator()), nil,
 		nil, nil,
-		container.NewVScroll(container.New(layout.NewCustomPaddedVBoxLayout(4), items...)),
+		n.menu,
 	)))
 	return n
 }

@@ -120,7 +120,7 @@ func newVaulticProfilesController(settings *vaulticSettings, index int, hooks va
 	})
 	c.Section = container.NewBorder(
 		container.NewVBox(widget.NewLabelWithStyle(vaulticT("Sources"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), container.NewHBox(c.AddFolder, c.AddFile, c.RemoveSource)),
-		container.NewHScroll(c.path), nil, nil, container.NewStack(c.list, c.Empty),
+		container.NewHScroll(c.path), nil, nil, vaulticListViewport(c.list, c.Empty),
 	)
 
 	c.Select = widget.NewSelect(nil, nil)
