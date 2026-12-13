@@ -1,5 +1,7 @@
 # Vaultic roadmap
 
+See the [13 December native run](NATIVE_REVIEW_2026-12-13.md) for the latest Windows results. Release remains blocked on engine and security checks and native acceptance.
+
 The reliability milestone targets v0.7.0. Evidence applies to the stated scope
 and environment. See [the engineering baseline](ENGINEERING_BASELINE.md) for
 the starting revision and local verification limits.

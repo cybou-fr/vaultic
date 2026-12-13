@@ -1,5 +1,7 @@
 # Reliability test matrix
 
+The [13 December Windows run](NATIVE_REVIEW_2026-12-13.md) records measured results, screenshot coverage and outstanding acceptance checks.
+
 | Scenario | Method | Expected evidence |
 | --- | --- | --- |
 | Write failure during backup | Wrap the backend of an isolated local repository and reject restic pack writes | The backup reports an error without a snapshot ID. SHA-256 manifests confirm the source tree is unchanged and the earlier snapshot restores byte for byte. Restic check succeeds afterward. |
