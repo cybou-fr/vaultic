@@ -402,3 +402,32 @@ do not infer visual quality from the source or chat mockups. Test
 usability with at least five consenting participants and report raw
 completion/action/time/error counts against the UX acceptance contract.
 No release before native and safety gates are satisfied.
+
+
+## Visual refinement and native review handoff — 13 December 2026
+
+`662c364` moves secondary metadata behind a technical disclosure, keeps
+Restore in the primary action area, wraps stat captions, emphasizes the
+current onboarding step, and separates interactive input borders from
+decorative strokes. It adds a nine-pair Go contrast regression.
+
+Independent calculation from the committed opaque palette: text on
+background 17.35:1; text on panel 15.01:1; muted on panel 6.96:1;
+muted on raised 6.23:1; warning on raised 9.32:1; error on raised 5.68:1;
+primary action 11.80:1; input border on sidebar 3.93:1 and raised
+3.20:1. All nine meet the chosen 4.5:1 text / 3:1 border targets.
+The committed Go theme regression itself has not run. A static scan of
+951 catalog entries found no duplicate keys or format/newline mismatches;
+full literal coverage and stale-key validation still require the AST tests.
+
+Re-executed the exact committed onboarding logic/test copies (blob hashes
+b6f1df6cf270ae126838657b85b10d255710c6ee and
+9ccee45a59d27e296563cfc90313ad547c1ce831) with Go 1.23.2 and race detector:
+both tests passed. Native build is still BLOCKED (GitHub DNS failure and
+Go 1.23.2 rather than required 1.26+). No actual native screenshot or
+usability observation was possible here.
+
+The next action is the concrete native sprint in
+[NATIVE_UX_REVIEW.md](NATIVE_UX_REVIEW.md), not more speculative interface
+changes. Complete native build/repair first and use actual screenshot
+evidence. No release until native safety/quality gates pass.

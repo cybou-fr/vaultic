@@ -115,3 +115,14 @@ Two exact committed Go blobs verified and gofmt clean; no integrated engine or F
 | Guide navigation, first backup, cancellation, persisted settings, keyboard and DPI | Native/integrated acceptance pending |
 
 Exact committed pure logic and test blobs matched; gofmt clean for these two files. No native build or restic integration claim.
+
+## Visual refinement — 13 December 2026
+
+| Scenario | Evidence |
+| --- | --- |
+| Nine opaque palette contrast pairs | PASS: independent numeric calculation from committed source; Go theme regression added, not run |
+| Catalog duplicate/format/newline scan | PASS: 951 entries; full AST coverage/stale-key checks not run |
+| Onboarding logic | PASS: two exact isolated test files, race detector, hashes verified |
+| Actual native window and screenshot acceptance | BLOCKED: no compatible Go toolchain/checkout in remote environment |
+
+See NATIVE_UX_REVIEW.md for local acceptance matrix.

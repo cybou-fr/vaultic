@@ -90,3 +90,7 @@ One-file restore tests, native content verification, persisted scoped outcomes a
 ## Guided first backup — initial source implementation
 
 The Overview guide and explicit review/return navigation are in main. See [UX acceptance](UX_ACCEPTANCE.md). Next milestone is native baseline repair, real visual refinement and usability testing, not another batch of unverified GUI features.
+
+## Native visual acceptance — immediate priority
+
+Overview hierarchy and input contrast refined in source. Follow [native UX review](NATIVE_UX_REVIEW.md) for build, screenshot and usability evidence. Further feature and light-theme work is deferred until the current native baseline is accepted.
