@@ -450,7 +450,7 @@ func TestRestoreExtendedAttributes(t *testing.T) {
 			AccessTime: parseTime("2005-05-14 21:07:04.222"),
 			ChangeTime: parseTime("2005-05-14 21:07:05.333"),
 			ExtendedAttributes: []data.ExtendedAttribute{
-				{"user.foo", []byte("bar")},
+				{Name: "user.foo", Value: []byte("bar")},
 			},
 		},
 		{
@@ -461,7 +461,7 @@ func TestRestoreExtendedAttributes(t *testing.T) {
 			AccessTime: parseTime("2005-05-14 21:07:04.222"),
 			ChangeTime: parseTime("2005-05-14 21:07:05.333"),
 			ExtendedAttributes: []data.ExtendedAttribute{
-				{"user.foo", []byte("bar")},
+				{Name: "user.foo", Value: []byte("bar")},
 			},
 		},
 	}
