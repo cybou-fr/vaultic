@@ -49,6 +49,11 @@ func (g *vaulticFirstBackupGuide) Refresh(f vaulticFirstBackupFacts) {
 		} else if i == int(step) {
 			state = vaulticT("Étape actuelle")
 		}
+		row.TextStyle = fyne.TextStyle{Bold: i == int(step)}
+		row.Importance = widget.MediumImportance
+		if done[i] {
+			row.Importance = widget.LowImportance
+		}
 		row.SetText(fmt.Sprintf("%d. %s — %s", i+1, titles[i], state))
 	}
 	g.Content.Show()

@@ -19,6 +19,7 @@ var (
 	vaulticPanel       = color.NRGBA{R: 20, G: 32, B: 51, A: 255}
 	vaulticPanelRaised = color.NRGBA{R: 26, G: 41, B: 64, A: 255}
 	vaulticStroke      = color.NRGBA{R: 48, G: 66, B: 88, A: 255}
+	vaulticInputBorder = color.NRGBA{R: 96, G: 120, B: 146, A: 255}
 	vaulticAccent      = color.NRGBA{R: 81, G: 227, B: 193, A: 255}
 	vaulticText        = color.NRGBA{R: 239, G: 246, B: 253, A: 255}
 	vaulticMuted       = color.NRGBA{R: 153, G: 171, B: 192, A: 255}
@@ -47,7 +48,9 @@ func (*vaulticVisualTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVar
 		return vaulticPanel
 	case theme.ColorNameInputBackground, theme.ColorNameMenuBackground, theme.ColorNameOverlayBackground:
 		return vaulticSidebar
-	case theme.ColorNameInputBorder, theme.ColorNameSeparator:
+	case theme.ColorNameInputBorder:
+		return vaulticInputBorder
+	case theme.ColorNameSeparator:
 		return vaulticStroke
 	case theme.ColorNamePlaceHolder, theme.ColorNameDisabled:
 		return vaulticMuted
@@ -116,10 +119,9 @@ func vaulticPageHeading(title, description string) fyne.CanvasObject {
 }
 
 func vaulticStatCard(title string, value fyne.CanvasObject) fyne.CanvasObject {
-	return vaulticSurface(container.NewVBox(
-		vaulticCaption(title),
-		value,
-	))
+	caption := vaulticWrappedLabel(title)
+	caption.Importance = widget.LowImportance
+	return vaulticSurface(container.NewVBox(caption, value))
 }
 
 func vaulticWrappedLabel(text string) *widget.Label {

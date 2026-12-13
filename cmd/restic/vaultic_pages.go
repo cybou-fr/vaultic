@@ -46,7 +46,6 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 		vaulticHeading(vaulticT("Dernière activité"), 19),
 		vaulticCaption(vaulticT("Instantanés")),
 		p.RecentSnapshot,
-		p.ViewSnapshots,
 	))
 	statGrid := container.NewVBox(
 		container.NewGridWithColumns(2,
@@ -64,6 +63,7 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 	}
 	nextBody.Add(p.NextStep)
 	nextBody.Add(p.StartBackup)
+	nextBody.Add(p.ViewSnapshots)
 	nextStep := vaulticSurface(nextBody)
 	content := container.NewVBox(
 		vaulticPageHeading(vaulticT("Vue d’ensemble"), vaulticT("Protection de vos données")),
@@ -72,7 +72,6 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 		content.Add(p.ProtectionWarning)
 	}
 	content.Add(nextStep)
-	content.Add(snapshotOverview)
 	if p.Protection != nil {
 		content.Add(vaulticSurface(container.NewVBox(
 			vaulticHeading(vaulticT("Protection par profil"), 19),
@@ -80,9 +79,12 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 			p.Protection,
 		)))
 	}
-	content.Add(statGrid)
 	content.Add(p.Setup)
-	content.Add(p.ViewStorage)
+	// Technical counts describe loaded metadata, not protection. Keep them
+	// available without pushing the actionable profile cards below the fold.
+	content.Add(widget.NewAccordion(widget.NewAccordionItem(vaulticT("Détails techniques"), container.NewVBox(
+		snapshotOverview, statGrid, p.ViewStorage,
+	))))
 	return container.NewVScroll(container.NewPadded(content))
 }
 

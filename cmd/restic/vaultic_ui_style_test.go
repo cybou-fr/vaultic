@@ -2,6 +2,7 @@ package main
 
 import (
 	"image/color"
+	"math"
 	"testing"
 
 	"fyne.io/fyne/v2/theme"
@@ -16,5 +17,50 @@ func TestVaulticThemeUsesReadablePrimaryForeground(t *testing.T) {
 	}
 	if appearance.Size(theme.SizeNameCardRadius) < 10 {
 		t.Fatal("cards should preserve the Vaultic rounded-corner design")
+	}
+}
+
+
+// Contrast is computed from the actual theme colors, not from a screenshot.
+// This checks opaque palette pairs only; native rendering, focus, clipping,
+// and disabled controls still need visual acceptance.
+func vaulticContrastRatio(a, b color.Color) float64 {
+	luminance := func(c color.Color) float64 {
+		n := color.NRGBAModel.Convert(c).(color.NRGBA)
+		linear := func(v uint8) float64 {
+			x := float64(v) / 255
+			if x <= 0.04045 {
+				return x / 12.92
+			}
+			return math.Pow((x+0.055)/1.055, 2.4)
+		}
+		return 0.2126*linear(n.R) + 0.7152*linear(n.G) + 0.0722*linear(n.B)
+	}
+	x, y := luminance(a), luminance(b)
+	return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+}
+
+func TestVaulticPaletteContrast(t *testing.T) {
+	appearance := &vaulticVisualTheme{}
+	for _, tc := range []struct {
+		name string
+		a, b color.Color
+		minimum float64
+	}{
+		{"body on background", vaulticText, vaulticBackground, 4.5},
+		{"body on panel", vaulticText, vaulticPanel, 4.5},
+		{"muted on panel", vaulticMuted, vaulticPanel, 4.5},
+		{"muted on raised", vaulticMuted, vaulticPanelRaised, 4.5},
+		{"warning on raised", vaulticWarning, vaulticPanelRaised, 4.5},
+		{"error on raised", appearance.Color(theme.ColorNameError, theme.VariantDark), vaulticPanelRaised, 4.5},
+		{"primary action", appearance.Color(theme.ColorNameForegroundOnPrimary, theme.VariantDark), vaulticAccent, 4.5},
+		{"input border on input", appearance.Color(theme.ColorNameInputBorder, theme.VariantDark), vaulticSidebar, 3},
+		{"input border on raised", appearance.Color(theme.ColorNameInputBorder, theme.VariantDark), vaulticPanelRaised, 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := vaulticContrastRatio(tc.a, tc.b); got < tc.minimum {
+				t.Fatalf("contrast %.2f below target %.2f", got, tc.minimum)
+			}
+		})
 	}
 }
