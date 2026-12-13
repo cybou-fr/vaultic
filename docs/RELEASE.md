@@ -2,6 +2,10 @@
 
 No CI is used: every step is run by hand on a developer machine.
 
+Run the [full Windows verification](WINDOWS_RELIABILITY_SPRINT.md#reproducing-the-checks)
+with the pinned restic fixture archive before packaging. The verification command
+does not publish a release or replace manual installation and recovery acceptance.
+
 ## 1. Prepare
 
 1. Set the version in `VAULTIC_VERSION` (for example `0.6.0`) and commit it.

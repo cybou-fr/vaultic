@@ -1,6 +1,6 @@
 # Reliability test matrix
 
-The [13 December Windows run](NATIVE_REVIEW_2026-12-13.md) records measured results, screenshot coverage and outstanding acceptance checks.
+The [Windows reliability sprint](WINDOWS_RELIABILITY_SPRINT.md) records the current full-engine, recovery and security results. The [first Windows run](NATIVE_REVIEW_2026-12-13.md) preserves the baseline.
 
 | Scenario | Method | Expected evidence |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Vaultic roadmap
 
-See the [13 December native run](NATIVE_REVIEW_2026-12-13.md) for the latest Windows results. Release remains blocked on engine and security checks and native acceptance.
+The [Windows reliability sprint](WINDOWS_RELIABILITY_SPRINT.md) closed the automated engine and security gates from the [first native run](NATIVE_REVIEW_2026-12-13.md). Manual acceptance and owner approval remain outstanding.
 
 The reliability milestone targets v0.7.0. Evidence applies to the stated scope
 and environment. See [the engineering baseline](ENGINEERING_BASELINE.md) for
@@ -8,14 +8,14 @@ the starting revision and local verification limits.
 
 | Phase | Evidence | Remaining work |
 | --- | --- | --- |
-| A · Baseline | Implemented. Embedded restic provenance compared with the official tag and source archive. | Full upstream suite is blocked by omitted fixtures and Windows test failures. |
+| A · Baseline | The full suite passed on Windows using the pinned fixture archive. | Keep the local archive and its checksum aligned with the embedded engine. |
 | B · Scheduling | Implemented and unit-tested. Jobs carry their pinned repository and profile inputs. Dispatch rotates between due profiles. | Manually verify two configured depots in the native Windows GUI. |
 | C · Recovery | Implemented in part. History records the start before restic and the result before advancing the slot. Unit tests simulate interrupted work and failed writes. | Separate queued and finalizing states, process termination tests, power loss and a real full disk remain open. |
 | D · Integrity | Integration-tested for local backup and restore, incremental backups, Windows paths and an injected pack-write failure. | Extend fault injection to interrupted uploads, cancellation and unavailable storage. |
 | E · Restore safety | Implemented for selective restore and existing-file handling. | Verify path containment and Windows reparse-point behavior. |
 | F · Security | Implemented for opt-in repository passwords in the OS store and sanitized history summaries. | Audit storage and transport end to end and triage scanner findings. |
 | G–J · Operational reliability | Implemented in part. Engine operations share a gate, and opt-in backend tests exist. | Unify lifecycle handling, verify official restic interoperability and run backend and soak tests. |
-| K · Windows distribution | Blocked for this session. Native build requires a compatible C toolchain. | Verify native installation and upgrade before publication. |
+| K · Windows distribution | Native Windows amd64 build passed with Go 1.27.5 and GCC 13.2.0. | Verify installation and upgrade on a clean Windows machine. |
 | L–M · Architecture and features | Not implemented in this milestone. | Continue after P0 and P1 reliability work. |
 | N · Cross-platform | Blocked for native verification in this Windows session. | Verify Linux and macOS builds, credentials and desktop behavior on their target platforms. |
 
