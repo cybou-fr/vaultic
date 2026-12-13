@@ -24,7 +24,14 @@ func vaulticWithSampleDirectory(ctx context.Context, parent string, run func(str
 	if err != nil {
 		return err
 	}
-	original, err := os.Lstat(dir)
+	// Windows Lstat can defer the file ID lookup until SameFile, when
+	// this path may already name a replacement. Capture it by handle now.
+	handle, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	original, err := handle.Stat()
+	err = errors.Join(err, handle.Close())
 	if err != nil {
 		return err
 	}
