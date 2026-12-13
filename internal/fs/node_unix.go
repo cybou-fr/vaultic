@@ -22,8 +22,8 @@ func lchown(name string, node *data.Node, lookupByName bool) error {
 }
 
 // nodeRestoreGenericAttributes is no-op.
-func nodeRestoreGenericAttributes(node *data.Node, _ string, warn func(msg string)) error {
-	return data.HandleAllUnknownGenericAttributesFound(node.GenericAttributes, warn)
+func nodeRestoreGenericAttributes(node *data.Node, _ string, warn func(msg string)) (func() error, error) {
+	return nil, data.HandleAllUnknownGenericAttributesFound(node.GenericAttributes, warn)
 }
 
 // nodeFillGenericAttributes is a no-op.

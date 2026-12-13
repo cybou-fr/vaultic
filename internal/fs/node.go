@@ -324,7 +324,8 @@ func nodeRestoreMetadata(node *data.Node, path string, warn func(msg string), xa
 		}
 	}
 
-	if err := nodeRestoreGenericAttributes(node, path, warn); err != nil {
+	applySecurity, err := nodeRestoreGenericAttributes(node, path, warn)
+	if err != nil {
 		debug.Log("error restoring generic attributes for %v: %v", path, err)
 		if firsterr == nil {
 			firsterr = err
@@ -349,6 +350,16 @@ func nodeRestoreMetadata(node *data.Node, path string, warn func(msg string), xa
 		}
 	}
 
+	// A restored Windows DACL can deny further writes to file attributes.
+	// Always apply it, including when a previous metadata operation failed.
+	if applySecurity != nil {
+		if err := applySecurity(); err != nil {
+			debug.Log("error restoring security descriptor for %v: %v", path, err)
+			if firsterr == nil {
+				firsterr = err
+			}
+		}
+	}
 	return firsterr
 }
 

@@ -188,14 +188,14 @@ func restoreExtendedAttributes(nodeType data.NodeType, path string, eas []extend
 }
 
 // restoreGenericAttributes restores generic attributes for Windows
-func nodeRestoreGenericAttributes(node *data.Node, path string, warn func(msg string)) (err error) {
+func nodeRestoreGenericAttributes(node *data.Node, path string, warn func(msg string)) (func() error, error) {
 	if len(node.GenericAttributes) == 0 {
-		return nil
+		return nil, nil
 	}
 	var errs []error
 	windowsAttributes, unknownAttribs, err := genericAttributesToWindowsAttrs(node.GenericAttributes)
 	if err != nil {
-		return fmt.Errorf("error parsing generic attribute for: %s : %v", path, err)
+		return nil, fmt.Errorf("error parsing generic attribute for: %s : %v", path, err)
 	}
 	if windowsAttributes.CreationTime != nil {
 		if err := restoreCreationTime(path, windowsAttributes.CreationTime); err != nil {
@@ -207,14 +207,18 @@ func nodeRestoreGenericAttributes(node *data.Node, path string, warn func(msg st
 			errs = append(errs, fmt.Errorf("error restoring file attributes for: %s : %v", path, err))
 		}
 	}
-	if windowsAttributes.SecurityDescriptor != nil {
-		if err := setSecurityDescriptor(path, windowsAttributes.SecurityDescriptor); err != nil {
-			errs = append(errs, fmt.Errorf("error restoring security descriptor for: %s : %v", path, err))
+	var applySecurity func() error
+	if sd := windowsAttributes.SecurityDescriptor; sd != nil {
+		applySecurity = func() error {
+			if err := setSecurityDescriptor(path, sd); err != nil {
+				return fmt.Errorf("error restoring security descriptor for: %s : %w", path, err)
+			}
+			return nil
 		}
 	}
 
 	data.HandleUnknownGenericAttributesFound(unknownAttribs, warn)
-	return errors.Join(errs...)
+	return applySecurity, errors.Join(errs...)
 }
 
 // genericAttributesToWindowsAttrs converts the generic attributes map to a WindowsAttributes and also returns a string of unknown attributes that it could not convert.
