@@ -34,6 +34,7 @@ type vaulticOverviewParts struct {
 	RecentRun                  fyne.CanvasObject
 	RecentSnapshot             fyne.CanvasObject
 	NextStep                   fyne.CanvasObject
+	FirstGuide                 fyne.CanvasObject
 	Protection                 fyne.CanvasObject
 	ProtectionWarning          fyne.CanvasObject
 	StartBackup, Setup         *widget.Button
@@ -57,10 +58,13 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 			vaulticStatCard(vaulticT("DERNIÈRE SAUVEGARDE RÉUSSIE"), p.RecentRun),
 		),
 	)
-	nextStep := vaulticSurface(container.NewVBox(
-		vaulticHeading(vaulticT("Prochaine étape"), 19),
-		p.NextStep, p.StartBackup,
-	))
+	nextBody := container.NewVBox(vaulticHeading(vaulticT("Prochaine étape"), 19))
+	if p.FirstGuide != nil {
+		nextBody.Add(p.FirstGuide)
+	}
+	nextBody.Add(p.NextStep)
+	nextBody.Add(p.StartBackup)
+	nextStep := vaulticSurface(nextBody)
 	content := container.NewVBox(
 		vaulticPageHeading(vaulticT("Vue d’ensemble"), vaulticT("Protection de vos données")),
 	)

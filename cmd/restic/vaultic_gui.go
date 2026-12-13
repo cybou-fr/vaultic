@@ -435,6 +435,7 @@ func vaulticMain(startHidden bool) {
 	startBackup.Importance = widget.HighImportance
 	setupButton := widget.NewButtonWithIcon(vaulticT("Configurer le dépôt"), theme.SettingsIcon(), nil)
 	overviewHint := vaulticWrappedLabel("")
+	firstGuide := newVaulticFirstBackupGuide()
 	restoreRepository := vaulticWrappedLabel("")
 	manualRepository := vaulticWrappedLabel("")
 	overviewRepository := vaulticWrappedLabel("")
@@ -520,6 +521,25 @@ func vaulticMain(startHidden bool) {
 		protectionRows.Objects = cards
 		protectionRows.Refresh()
 	}
+	firstFacts := func() vaulticFirstBackupFacts {
+		profile, repository := profiles.Current(), repos.Active()
+		depotID := vaulticConfiguredDepotID(saved.Depots, repository)
+		nativeID := vaulticConfiguredResticID(saved.Depots, repository)
+		_, evidence := historyStore.LastSuccessForIdentity(profile.ID, depotID, nativeID)
+		return vaulticFirstBackupFacts{
+			HasSources: len(profile.Sources) > 0, HasRepository: repository != "",
+			HasPassword: repos.Password.Text != "", HasBinding: vaulticValidIdentity(depotID) && vaulticValidResticID(nativeID),
+			HasEvidence: evidence,
+		}
+	}
+	firstReview := func() vaulticFirstBackupReview {
+		profile, repository := profiles.Current(), repos.Active()
+		return vaulticFirstBackupReview{
+			ProfileID: profile.ID, ProfileName: profile.Name, Repository: repository,
+			DepotID: vaulticConfiguredDepotID(saved.Depots, repository), ResticID: vaulticConfiguredResticID(saved.Depots, repository),
+			Sources: append([]string(nil), profile.Sources...), Excludes: append([]string(nil), profile.Excludes...),
+		}
+	}
 	overviewAction := func() vaulticOverviewAction {
 		return vaulticNextOverviewAction(repos.Active() != "", len(profiles.Sources()) > 0, repos.Password.Text != "")
 	}
@@ -529,6 +549,24 @@ func vaulticMain(startHidden bool) {
 		if action == vaulticOverviewRun && vaulticConfiguredResticID(saved.Depots, repos.Active()) == "" {
 			label = vaulticT("Vérifier la connexion")
 			hint = vaulticT("Vérifiez la connexion au dépôt avec son mot de passe avant de continuer.")
+		}
+		facts := firstFacts()
+		firstGuide.Refresh(facts)
+		switch vaulticFirstBackupNext(facts) {
+		case vaulticFirstSources:
+			label, hint = vaulticOverviewSources.presentation()
+		case vaulticFirstDestination:
+			label, hint = vaulticOverviewSetup.presentation()
+		case vaulticFirstUnlock:
+			if !facts.HasPassword {
+				label, hint = vaulticOverviewPassword.presentation()
+			} else {
+				label = vaulticT("Vérifier la connexion")
+				hint = vaulticT("Vérifiez la connexion au dépôt avec son mot de passe avant de continuer.")
+			}
+		case vaulticFirstReview:
+			label = vaulticT("Vérifier la première sauvegarde")
+			hint = vaulticT("Vérifiez les sources, les exclusions et la destination avant de démarrer.")
 		}
 		startBackup.SetText(label)
 		hint += "\n" + vaulticT("Profil") + " : " + profiles.Current().Name
@@ -597,7 +635,7 @@ func vaulticMain(startHidden bool) {
 		SourceCount: profiles.CountValue, SnapshotCount: snapshots.CountValue, Repository: overviewRepository,
 		RecentRun: recentRunValue, RecentSnapshot: snapshots.RecentValue,
 		StartBackup: startBackup, Setup: setupButton, ViewSnapshots: viewSnapshots, ViewStorage: viewStorage,
-		NextStep: overviewHint, Protection: protectionRows, ProtectionWarning: protectionWarning,
+		NextStep: overviewHint, FirstGuide: firstGuide.Content, Protection: protectionRows, ProtectionWarning: protectionWarning,
 	})
 	repositoriesPage := vaulticRepositoriesPage(vaulticRepositoriesParts{
 		SavedList: repos.ListBox, ActiveRepository: repos.Value, Password: repos.Password,
@@ -750,6 +788,33 @@ func vaulticMain(startHidden bool) {
 	setupButton.OnTapped = func() { navigate(vaulticPageRepositories) }
 	startBackup.OnTapped = func() {
 		if busy.Load() {
+			return
+		}
+		facts := firstFacts()
+		switch vaulticFirstBackupNext(facts) {
+		case vaulticFirstSources:
+			navigate(vaulticPageBackup)
+			if backupTabs != nil {
+				backupTabs.SelectIndex(0)
+			}
+			return
+		case vaulticFirstDestination:
+			navigate(vaulticPageRepositories)
+			return
+		case vaulticFirstUnlock:
+			navigate(vaulticPageRepositories)
+			if !facts.HasPassword {
+				w.Canvas().Focus(repos.Password)
+			} else {
+				repos.Test(repos.Active(), repos.Password.Text, false)
+			}
+			return
+		case vaulticFirstReview:
+			vaulticConfirmFirstBackup(w, firstReview(), firstReview, func() bool {
+				return !busy.Load() && vaulticFirstBackupNext(firstFacts()) == vaulticFirstReview
+			}, func() {
+				backup.Launch(vaulticTriggerManual, profiles.Current().Name, time.Time{}, false)
+			})
 			return
 		}
 		switch overviewAction() {

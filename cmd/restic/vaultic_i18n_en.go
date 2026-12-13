@@ -3,6 +3,19 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Première sauvegarde · étape %d sur 4": "First backup · step %d of 4",
+	"Choisir les fichiers et dossiers": "Choose files and folders",
+	"Choisir le lieu de sauvegarde": "Choose a backup destination",
+	"Confirmer le dépôt et son mot de passe": "Confirm the repository and password",
+	"Vérifier et lancer la première sauvegarde": "Review and start the first backup",
+	"À faire": "To do",
+	"Étape actuelle": "Current step",
+	"Cette action lance une seule sauvegarde. La planification peut être configurée séparément.": "This action starts one backup. Scheduling can be configured separately.",
+	"Vérifier la première sauvegarde": "Review first backup",
+	"Configuration modifiée": "Configuration changed",
+	"Vérifiez à nouveau les sources et la destination avant de lancer la sauvegarde.": "Review the sources and destination again before starting the backup.",
+	"Vérifiez les sources, les exclusions et la destination avant de démarrer.": "Review sources, exclusions and destination before starting.",
+	"Exclusions": "Exclusions",
 	"Test de restauration du dernier instantané": "Latest snapshot restore test",
 	"Aucun test enregistré pour cet instantané.": "No test recorded for this snapshot.",
 	"1 fichier vérifié (%s) · %s": "1 file verified (%s) · %s",
