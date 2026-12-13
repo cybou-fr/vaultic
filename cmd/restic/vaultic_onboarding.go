@@ -35,7 +35,7 @@ func vaulticFirstBackupNext(f vaulticFirstBackupFacts) vaulticFirstBackupStep {
 
 type vaulticFirstBackupReview struct {
 	ProfileID, ProfileName, Repository, DepotID, ResticID string
-	Sources, Excludes []string
+	Sources, Excludes                                     []string
 }
 
 func (r vaulticFirstBackupReview) matches(current vaulticFirstBackupReview) bool {

@@ -17,7 +17,7 @@ func TestVaulticFirstBackupProgressDerivedFromFacts(t *testing.T) {
 		{func(f *vaulticFirstBackupFacts) { f.HasEvidence = true }, vaulticFirstComplete},
 		{func(f *vaulticFirstBackupFacts) { f.HasPassword = false }, vaulticFirstComplete},
 		{func(f *vaulticFirstBackupFacts) { f.HasBinding = false }, vaulticFirstUnlock},
-		{func(f *vaulticFirstBackupFacts) { f.HasSources = false }, vaulticFirstSources},
+		{func(f *vaulticFirstBackupFacts) { f.HasBinding = true; f.HasSources = false }, vaulticFirstSources},
 	} {
 		tc.edit(&f)
 		if got := vaulticFirstBackupNext(f); got != tc.want {

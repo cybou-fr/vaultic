@@ -436,6 +436,10 @@ func vaulticMain(startHidden bool) {
 	setupButton := widget.NewButtonWithIcon(vaulticT("Configurer le dépôt"), theme.SettingsIcon(), nil)
 	overviewHint := vaulticWrappedLabel("")
 	firstGuide := newVaulticFirstBackupGuide()
+	firstFromSources := widget.NewButton(vaulticT("Continuer la préparation"), nil)
+	firstFromDepot := widget.NewButton(vaulticT("Continuer la préparation"), nil)
+	firstFromSources.Hide()
+	firstFromDepot.Hide()
 	restoreRepository := vaulticWrappedLabel("")
 	manualRepository := vaulticWrappedLabel("")
 	overviewRepository := vaulticWrappedLabel("")
@@ -552,7 +556,16 @@ func vaulticMain(startHidden bool) {
 		}
 		facts := firstFacts()
 		firstGuide.Refresh(facts)
-		switch vaulticFirstBackupNext(facts) {
+		step := vaulticFirstBackupNext(facts)
+		for _, button := range []*widget.Button{firstFromSources, firstFromDepot} {
+			if step == vaulticFirstComplete {
+				button.Hide()
+			} else {
+				button.Show()
+			}
+			vaulticSetButtonEnabled(button, !busy.Load())
+		}
+		switch step {
 		case vaulticFirstSources:
 			label, hint = vaulticOverviewSources.presentation()
 		case vaulticFirstDestination:
@@ -642,6 +655,7 @@ func vaulticMain(startHidden bool) {
 		Remember: repos.Remember,
 		Verify:   repos.Verify, EditAuth: repos.EditAuth, ClearAuth: repos.ClearAuth,
 		Setup: repos.Setup.Content,
+		FirstReturn: firstFromDepot,
 		ActiveSectionReady: func(update func(bool)) { updateRepositoryPage = update },
 	})
 	automationUI = newVaulticAutomationUI(vaulticAutomationHooks{
@@ -724,6 +738,7 @@ func vaulticMain(startHidden bool) {
 		Exclusions: profiles.Exclusions, PreviewExclusions: profiles.Preview, ExclusionSummary: profiles.ExclusionSummary,
 		Sources: profiles.Section, BackupNow: backup.BackupButton, LastReport: backup.ReportButton,
 		ManualDestination: manualRepository,
+		FirstReturn: firstFromSources,
 		Retention: retention.Content,
 		TabsReady: func(tabs *container.AppTabs) { backupTabs = tabs },
 	}, automationUI.Content)
@@ -786,6 +801,15 @@ func vaulticMain(startHidden bool) {
 	// Password entry changes do not otherwise refresh the overview's CTA.
 	repos.Password.OnChanged = func(string) { refreshOverview() }
 	setupButton.OnTapped = func() { navigate(vaulticPageRepositories) }
+	returnToGuide := func() {
+		if !busy.Load() {
+			navigate(vaulticPageOverview)
+			overviewPage.ScrollToTop()
+			refreshOverview()
+		}
+	}
+	firstFromSources.OnTapped = returnToGuide
+	firstFromDepot.OnTapped = returnToGuide
 	startBackup.OnTapped = func() {
 		if busy.Load() {
 			return

@@ -12,8 +12,8 @@ import (
 
 type vaulticFirstBackupGuide struct {
 	Content *fyne.Container
-	title *widget.Label
-	rows [4]*widget.Label
+	title   *widget.Label
+	rows    [4]*widget.Label
 }
 
 func newVaulticFirstBackupGuide() *vaulticFirstBackupGuide {

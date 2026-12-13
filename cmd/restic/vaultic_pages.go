@@ -93,6 +93,7 @@ type vaulticRepositoriesParts struct {
 	Remember                    fyne.CanvasObject
 	Verify, EditAuth, ClearAuth fyne.CanvasObject
 	Setup                       fyne.CanvasObject
+	FirstReturn                 fyne.CanvasObject
 	ActiveSectionReady          func(func(bool))
 }
 
@@ -112,7 +113,13 @@ func vaulticRepositoriesPage(p vaulticRepositoriesParts) *container.Scroll {
 		p.EditAuth,
 		p.ClearAuth,
 	))
-	content := container.NewVBox(vaulticHeading(vaulticT("Dépôts"), 26), savedRepositories, activeConfiguration, p.Setup)
+	content := container.NewVBox(vaulticHeading(vaulticT("Dépôts"), 26))
+	if p.FirstReturn != nil {
+		content.Add(p.FirstReturn)
+	}
+	content.Add(savedRepositories)
+	content.Add(activeConfiguration)
+	content.Add(p.Setup)
 	if p.ActiveSectionReady != nil {
 		p.ActiveSectionReady(func(active bool) {
 			if active {
@@ -133,6 +140,7 @@ type vaulticBackupParts struct {
 	ExclusionSummary                fyne.CanvasObject
 	Sources                         fyne.CanvasObject // already framed source section
 	ManualDestination               fyne.CanvasObject
+	FirstReturn                     fyne.CanvasObject
 	BackupNow, LastReport           fyne.CanvasObject
 	Retention                       fyne.CanvasObject
 	TabsReady                       func(*container.AppTabs)
@@ -148,6 +156,9 @@ func vaulticBackupPage(p vaulticBackupParts, automationContent fyne.CanvasObject
 		launchActions.Add(p.ManualDestination)
 	}
 	launchActions.Add(vaulticWrappedLabel(vaulticT("Le dépôt doit se trouver en dehors des dossiers sauvegardés.")))
+	if p.FirstReturn != nil {
+		launchActions.Add(p.FirstReturn)
+	}
 	launchActions.Add(p.BackupNow)
 	launchActions.Add(p.LastReport)
 	profileOptions := widget.NewAccordion(widget.NewAccordionItem(vaulticT("Options avancées"), container.NewVBox(
