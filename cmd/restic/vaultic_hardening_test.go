@@ -139,6 +139,41 @@ func TestVaulticTabReachesBackendCards(t *testing.T) {
 }
 
 // Tabbing into content below the fold must scroll it into view.
+func TestVaulticSidebarFollowsFocusInBothDirections(t *testing.T) {
+	test.NewTempApp(t)
+	nav := vaulticNewNavigation([]fyne.CanvasObject{widget.NewLabel("")})
+	window := test.NewWindow(nav.Sidebar)
+	defer window.Close()
+	window.Resize(fyne.NewSize(200, 260))
+	for _, index := range []int{vaulticPageSettings, vaulticPageOverview} {
+		button := nav.buttons[index]
+		window.Canvas().Focus(button)
+		vaulticRevealFocused(window.Canvas(), []*container.Scroll{nav.menu})
+		d := fyne.CurrentApp().Driver()
+		top := d.AbsolutePositionForObject(button).Y - d.AbsolutePositionForObject(nav.menu).Y
+		if top < 0 || top+button.Size().Height > nav.menu.Size().Height {
+			t.Fatalf("sidebar button %d outside viewport at %v", index, top)
+		}
+	}
+}
+
+func TestVaulticRestoreKeepsRowsAtMinimumHeight(t *testing.T) {
+	test.NewTempApp(t)
+	list := widget.NewLabel("row")
+	button := func() *widget.Button { return widget.NewButton("action", nil) }
+	page := vaulticSnapshotPage(vaulticSnapshotParts{
+		FindFile: button(), Refresh: button(), Search: widget.NewEntry(),
+		Details: widget.NewLabel(""), DetailsButton: button(), Compare: button(),
+		Explorer: button(), Restore: button(), List: list, Empty: widget.NewLabel(""),
+	})
+	window := test.NewWindow(page)
+	defer window.Close()
+	window.Resize(fyne.NewSize(460, 280))
+	if page.MinSize().Height > 280 || page.Content.Size().Height <= page.Size().Height || list.Size().Height < 144 {
+		t.Fatalf("viewport %v, content %v, list %v", page.Size(), page.Content.Size(), list.Size())
+	}
+}
+
 func TestVaulticFocusedCardIsScrolledIntoView(t *testing.T) {
 	test.NewTempApp(t)
 	u := vaulticNewStorageSetupUI(vaulticStorageSetupHooks{})
