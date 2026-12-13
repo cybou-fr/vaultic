@@ -3,13 +3,40 @@ import contextlib
 import io
 import json
 import subprocess
+import tarfile
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import check
 
 
 class VerificationModesTest(unittest.TestCase):
+    def test_fixture_lifetime(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(check, "ROOT", Path(tmp).resolve()):
+            archive = check.ROOT / "fixtures.tar.gz"
+            with tarfile.open(archive, "w:gz") as tar:
+                for name in ("testdata/missing", "testdata/existing", "testdata/edited", "source.go"):
+                    item = tarfile.TarInfo(f"restic-{check.RESTIC_REV}/{name}")
+                    item.size = 4
+                    tar.addfile(item, io.BytesIO(b"data"))
+            with self.assertRaisesRegex(ValueError, "SHA-256"), check.engine_fixtures(archive):
+                self.fail("accepted unverified archive")
+            data = check.ROOT / "testdata"
+            data.mkdir()
+            (data / "existing").write_bytes(b"local")
+            digest = check.hashlib.sha256(archive.read_bytes()).hexdigest()
+            with patch.object(check, "RESTIC_SHA256", digest), self.assertRaises(InterruptedError):
+                with check.engine_fixtures(archive):
+                    self.assertEqual((data / "missing").read_bytes(), b"data")
+                    self.assertFalse((check.ROOT / "source.go").exists())
+                    (data / "edited").write_bytes(b"changed")
+                    raise InterruptedError()
+            self.assertFalse((data / "missing").exists())
+            self.assertEqual((data / "edited").read_bytes(), b"changed")
+            self.assertEqual((data / "existing").read_bytes(), b"local")
+
     def test_driver_flags(self):
         for flags in ("-tags=ci", "-tags=foo,ci", "-tags 'foo ci'", "-tags ci"):
             with self.subTest(flags=flags):

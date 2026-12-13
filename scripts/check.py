@@ -14,7 +14,10 @@ that Git will store. Only Vaultic's own Go files are checked; the restic code
 that Vaultic embeds is left as it is upstream.
 """
 import argparse
+import contextlib
 import glob
+import hashlib
+import io
 import json
 import os
 import re
@@ -22,10 +25,47 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tarfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+RESTIC_REV = "6aa3a516ce654808a1f28f9fa21e9b7c8e6e90bf"
+RESTIC_SHA256 = "6318c51f187bafbaf33d1ab6dcb5abde9a94de11476651cbb2982f1ba89ca8a8"
+
+
+@contextlib.contextmanager
+def engine_fixtures(archive):
+    """Supply only missing upstream test data for the duration of engine tests."""
+    if archive is None:
+        yield
+        return
+    raw = archive.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != RESTIC_SHA256:
+        raise ValueError("unexpected restic archive SHA-256")
+    created = {}
+    try:
+        with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as source:
+            for member in source:
+                if not member.isfile() or "/testdata/" not in member.name:
+                    continue
+                prefix, relative = member.name.split("/", 1)
+                target = ROOT / relative
+                if prefix != "restic-" + RESTIC_REV or target.resolve() != target or not target.is_relative_to(ROOT):
+                    raise ValueError(f"invalid fixture path {member.name}")
+                if target.exists():
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                contents = source.extractfile(member).read()
+                with target.open("xb") as output:
+                    output.write(contents)
+                created[target] = hashlib.sha256(contents).digest()
+        print(f"Supplied {len(created)} missing restic fixtures", flush=True)
+        yield
+    finally:
+        for path, digest in created.items():
+            if path.is_file() and path.resolve() == path and hashlib.sha256(path.read_bytes()).digest() == digest:
+                path.unlink()
 
 # Vaultic's own sources: everything named vaultic_*.go plus the entry point.
 OWN_GLOBS = ("cmd/restic/vaultic_*.go", "cmd/restic/main.go")
@@ -124,7 +164,10 @@ def main():
     modes.add_argument("--release", action="store_true", help="native full-engine, race, build and vulnerability checks")
     parser.add_argument("--no-race", action="store_true", help="skip the race detector")
     parser.add_argument("--no-build", action="store_true", help="skip building dist/")
+    parser.add_argument("--restic-archive", type=Path, help="pinned restic source tar.gz for missing engine fixtures")
     args = parser.parse_args()
+    if args.restic_archive and not (args.release or args.full_engine):
+        parser.error("--restic-archive requires --release or --full-engine")
 
     if args.release and (args.no_race or args.no_build):
         parser.error("--release cannot skip the race detector or native build")
@@ -145,7 +188,12 @@ def main():
         run("tests", ["go", "test", "./cmd/restic", "-run", "^TestVaultic", "-count=1"], env, results)
         if args.full_engine or args.release:
             run("full engine vet", ["go", "vet", "./..."], env, results)
-            run("full engine tests", ["go", "test", "./...", "-count=1"], env, results)
+            try:
+                with engine_fixtures(args.restic_archive):
+                    run("full engine tests", ["go", "test", "./...", "-count=1"], env, results)
+            except (OSError, ValueError, tarfile.TarError) as exc:
+                print(f"BLOCKED: {exc}")
+                results.append(("engine fixtures", False, 0))
         if not args.no_race:
             run("race detector", ["go", "test", "-race", "./cmd/restic", "-run", "^TestVaultic", "-count=1"], env, results)
         if not args.no_build:
