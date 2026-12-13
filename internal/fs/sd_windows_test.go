@@ -42,7 +42,21 @@ func TestSetGetFolderSecurityDescriptors(t *testing.T) {
 	testSecurityDescriptors(t, testDirSDs, testfolderPath)
 }
 
+// Test descriptors can deny deletion to the account that created the
+// fixture. Restore its original permissions after all assertions run.
+func preserveFixtureSecurity(t *testing.T, path string) {
+	t.Helper()
+	original, err := getSecurityDescriptor(path)
+	test.OK(t, err)
+	t.Cleanup(func() {
+		if err := setSecurityDescriptor(path, original); err != nil {
+			t.Errorf("restore security of test fixture %s: %v", path, err)
+		}
+	})
+}
+
 func testSecurityDescriptors(t *testing.T, testSDs []string, testPath string) {
+	preserveFixtureSecurity(t, testPath)
 	for _, testSD := range testSDs {
 		sdInputBytes, err := base64.StdEncoding.DecodeString(testSD)
 		test.OK(t, errors.Wrapf(err, "Error decoding SD: %s", testPath))

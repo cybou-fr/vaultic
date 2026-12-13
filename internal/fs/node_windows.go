@@ -115,7 +115,7 @@ func nodeFillExtendedAttributes(node *data.Node, path string, _ bool, _ func(for
 		return nil
 	}
 	if err != nil {
-		return errors.Errorf("get EA failed while opening file handle for path %v, with: %v", path, err)
+		return fmt.Errorf("get EA failed while opening file handle for path %v, with: %w", path, err)
 	}
 	defer closeFileHandle(fileHandle, path) // Replaced inline defer with named function call
 	//Get the windows Extended Attributes using the file handle

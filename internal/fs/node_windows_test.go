@@ -22,6 +22,14 @@ import (
 func TestRestoreSecurityDescriptors(t *testing.T) {
 	t.Parallel()
 	tempDir := t.TempDir()
+	// Also exercise a complete, readable round trip with this account's
+	// own descriptor, independently of access granted by foreign fixtures.
+	control := filepath.Join(tempDir, "readable")
+	test.OK(t, os.WriteFile(control, []byte("control"), 0600))
+	sd, err := getSecurityDescriptor(control)
+	test.OK(t, err)
+	test.Assert(t, sd != nil, "missing local descriptor")
+	testRestoreSecurityDescriptor(t, base64.StdEncoding.EncodeToString(*sd), tempDir, data.NodeTypeFile, "local")
 	for i, sd := range testFileSDs {
 		testRestoreSecurityDescriptor(t, sd, tempDir, data.NodeTypeFile, fmt.Sprintf("testfile%d", i))
 	}
@@ -42,6 +50,7 @@ func testRestoreSecurityDescriptor(t *testing.T, sd string, tempDir string, file
 
 	// Restore the file/dir and restore the meta data including the security descriptors.
 	testPath, node := restoreAndGetNode(t, tempDir, &expectedNode, false)
+	test.Equals(t, expectedNode.ModTime.UTC(), node.ModTime.UTC(), "modification time after applying security descriptor")
 	// Get the security descriptor from the node constructed from the file info of the restored path.
 	sdByteFromRestoredNode := getWindowsAttr(t, testPath, node).SecurityDescriptor
 
@@ -380,6 +389,11 @@ func restoreAndGetNode(t *testing.T, tempDir string, testNode *data.Node, warnin
 		test.OK(t, errors.Wrapf(err, "Failed to create test directory: %s", testPath))
 	}
 
+	attrs, _, err := genericAttributesToWindowsAttrs(testNode.GenericAttributes)
+	test.OK(t, err)
+	if attrs.SecurityDescriptor != nil {
+		preserveFixtureSecurity(t, testPath)
+	}
 	err = NodeRestoreMetadata(testNode, testPath, func(msg string) {
 		if warningExpected {
 			test.Assert(t, warningExpected, "Warning triggered as expected: %s", msg)
@@ -393,9 +407,30 @@ func restoreAndGetNode(t *testing.T, tempDir string, testNode *data.Node, warnin
 	fs := &Local{}
 	meta, err := fs.OpenFile(testPath, O_NOFOLLOW, true)
 	test.OK(t, err)
+	// Foreign descriptors can grant READ_CONTROL but deny FILE_READ_EA.
+	// Check the actual Windows access independently. ToNode must report
+	// that denial AND return the security descriptor for comparison.
+	expectDenied := false
+	if attrs.SecurityDescriptor != nil {
+		handle, openErr := windows.CreateFile(windows.StringToUTF16Ptr(testPath), windows.FILE_READ_EA,
+			0, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS, 0)
+		if openErr == windows.ERROR_ACCESS_DENIED {
+			expectDenied = true
+		} else {
+			test.OK(t, openErr)
+			test.OK(t, windows.CloseHandle(handle))
+		}
+	}
 	nodeFromFileInfo, err := meta.ToNode(false, t.Logf)
-	test.OK(t, errors.Wrapf(err, "Could not get NodeFromFileInfo for path: %s", testPath))
 	test.OK(t, meta.Close())
+	if expectDenied {
+		joined, ok := err.(interface{ Unwrap() []error })
+		test.Assert(t, ok && len(joined.Unwrap()) == 1, "expected only the EA error for %s: %v", testPath, err)
+		test.Assert(t, errors.Is(err, windows.ERROR_ACCESS_DENIED), "missing EA denial for %s: %v", testPath, err)
+		test.Assert(t, nodeFromFileInfo != nil, "missing metadata for %s", testPath)
+	} else {
+		test.OK(t, errors.Wrapf(err, "Could not get NodeFromFileInfo for path: %s", testPath))
+	}
 
 	return testPath, nodeFromFileInfo
 }
