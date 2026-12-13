@@ -14,9 +14,9 @@ import (
 )
 
 const (
-	vaulticTriggerManual    = "manual"
-	vaulticTriggerScheduled = "scheduled"
-	vaulticTriggerRetention = "retention"
+	vaulticTriggerManual       = "manual"
+	vaulticTriggerScheduled    = "scheduled"
+	vaulticTriggerRetention    = "retention"
 	vaulticTriggerVerification = "verification"
 
 	vaulticStatusSuccess     = "success"
@@ -420,7 +420,6 @@ func (h *vaulticHistoryStore) RecentForRepository(profile, repository string, n 
 	return out
 }
 
-
 // Current evidence is tied to both local configuration IDs. Legacy rows remain
 // available in the global activity history, but cannot prove a new profile's
 // backup or a re-created depot's protection. This does not establish native
@@ -452,7 +451,6 @@ func (h *vaulticHistoryStore) LastSuccessForIdentity(profileID, depotID string, 
 	}
 	return vaulticRunRecord{}, false
 }
-
 
 // Only known backup triggers (including legacy empty trigger) count as
 // backup attempts or successful backup evidence.

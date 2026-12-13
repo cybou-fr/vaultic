@@ -73,7 +73,7 @@ func newAutomationFixture(t *testing.T) *automationFixture {
 			}
 			return ""
 		},
-		Location:         func() *time.Location { return loc },
+		Location: func() *time.Location { return loc },
 	})
 	return f
 }

@@ -20,7 +20,6 @@ func TestVaulticThemeUsesReadablePrimaryForeground(t *testing.T) {
 	}
 }
 
-
 // Contrast is computed from the actual theme colors, not from a screenshot.
 // This checks opaque palette pairs only; native rendering, focus, clipping,
 // and disabled controls still need visual acceptance.
@@ -43,8 +42,8 @@ func vaulticContrastRatio(a, b color.Color) float64 {
 func TestVaulticPaletteContrast(t *testing.T) {
 	appearance := &vaulticVisualTheme{}
 	for _, tc := range []struct {
-		name string
-		a, b color.Color
+		name    string
+		a, b    color.Color
 		minimum float64
 	}{
 		{"body on background", vaulticText, vaulticBackground, 4.5},

@@ -66,8 +66,8 @@ func vaulticConfirmFirstBackup(w fyne.Window, reviewed vaulticFirstBackupReview,
 		excludes.SetText(strings.Join(reviewed.Excludes, "\n"))
 	}
 	body := container.NewVBox(
-		vaulticWrappedLabel(vaulticT("Profil") + " : " + reviewed.ProfileName),
-		vaulticWrappedLabel(vaulticT("Destination de la sauvegarde manuelle") + " : " + vaulticSafeLocation(reviewed.Repository)),
+		vaulticWrappedLabel(vaulticT("Profil")+" : "+reviewed.ProfileName),
+		vaulticWrappedLabel(vaulticT("Destination de la sauvegarde manuelle")+" : "+vaulticSafeLocation(reviewed.Repository)),
 		vaulticWrappedLabel(vaulticT("Sources")),
 		sources,
 		vaulticWrappedLabel(vaulticT("Exclusions")),

@@ -58,7 +58,7 @@ type vaulticSnapshotsController struct {
 	RecentValue            *widget.Label
 	Search                 *widget.Entry
 	SearchCount            *widget.Label
-	FindFile                *widget.Button
+	FindFile               *widget.Button
 	Refresh, Explorer      *widget.Button
 	DetailsButton, Compare *widget.Button
 	Restore                *widget.Button

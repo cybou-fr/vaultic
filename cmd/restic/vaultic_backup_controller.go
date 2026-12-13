@@ -131,12 +131,12 @@ func newVaulticBackupController(hooks vaulticBackupHooks) *vaulticBackupControll
 			return out
 		},
 		HasCredentials: func(repo string) bool { return hooks.PasswordFor(repo) != "" },
-		DepotID: func(repo string) string { return vaulticConfiguredDepotID(hooks.Settings.Depots, repo) },
+		DepotID:        func(repo string) string { return vaulticConfiguredDepotID(hooks.Settings.Depots, repo) },
 		ScheduleReady: func(s vaulticSchedule) bool {
 			return vaulticScheduleBindingMatches(s, vaulticConfiguredDepotID(hooks.Settings.Depots, s.Repository), vaulticConfiguredResticID(hooks.Settings.Depots, s.Repository))
 		},
-		Paused:         func() bool { return hooks.Settings.SchedulerPaused },
-		SaveSlot:       c.saveSlot,
+		Paused:   func() bool { return hooks.Settings.SchedulerPaused },
+		SaveSlot: c.saveSlot,
 		// UI-owned settings change on the Fyne thread. A worker waits until
 		// persistence finishes, so the slot is durable before the gate opens.
 		SaveSlotWorker: func(profile string, slot time.Time) error {

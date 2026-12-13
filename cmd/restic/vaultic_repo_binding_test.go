@@ -110,7 +110,6 @@ func TestVaulticScheduleRepositoryIsNonSecretPersistentMetadata(t *testing.T) {
 	}
 }
 
-
 func TestVaulticAutomationLegacySameAddressRequiresConsent(t *testing.T) {
 	f := newAutomationFixture(t)
 	f.ui.hooks.ResticID = func(string) string { return strings.Repeat("a", 64) }

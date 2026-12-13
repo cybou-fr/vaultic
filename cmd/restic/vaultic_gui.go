@@ -328,7 +328,7 @@ func vaulticMain(startHidden bool) {
 		SetBusy:       setBusy,
 		CloseNow:      closeWindow,
 		CloudAuth:     func(repo string) vaulticCloudAuth { return repos.Sessions.get(repo) },
-		ResticID: func(repo string) string { return vaulticConfiguredResticID(saved.Depots, repo) },
+		ResticID:      func(repo string) string { return vaulticConfiguredResticID(saved.Depots, repo) },
 		Completed:     func(string) { refreshRecentBackup() },
 		RefreshLayout: func() { windowContent.Refresh() },
 	})
@@ -419,9 +419,9 @@ func vaulticMain(startHidden bool) {
 		Window:           w,
 		App:              a,
 		ActiveRepository: func() string { return repos.Active() },
-		DepotID: func(repo string) string { return vaulticConfiguredDepotID(saved.Depots, repo) },
-		ResticID: func(repo string) string { return vaulticConfiguredResticID(saved.Depots, repo) },
-		History: historyStore,
+		DepotID:          func(repo string) string { return vaulticConfiguredDepotID(saved.Depots, repo) },
+		ResticID:         func(repo string) string { return vaulticConfiguredResticID(saved.Depots, repo) },
+		History:          historyStore,
 		UpdateActions:    func() { updateActions() },
 		Run:              func(title string, fn func(context.Context, global.Options) error) { run(title, fn) },
 		RunWithDepot: func(title string, fn func(context.Context, global.Options) error, done func() error) {
@@ -654,8 +654,8 @@ func vaulticMain(startHidden bool) {
 		SavedList: repos.ListBox, ActiveRepository: repos.Value, Password: repos.Password,
 		Remember: repos.Remember,
 		Verify:   repos.Verify, EditAuth: repos.EditAuth, ClearAuth: repos.ClearAuth,
-		Setup: repos.Setup.Content,
-		FirstReturn: firstFromDepot,
+		Setup:              repos.Setup.Content,
+		FirstReturn:        firstFromDepot,
 		ActiveSectionReady: func(update func(bool)) { updateRepositoryPage = update },
 	})
 	automationUI = newVaulticAutomationUI(vaulticAutomationHooks{
@@ -707,8 +707,8 @@ func vaulticMain(startHidden bool) {
 		},
 		Coordinator: backup.Coord, History: historyStore, Now: time.Now,
 		ActiveRepository: func() string { return repos.Active() },
-		DepotID: func(repo string) string { return vaulticConfiguredDepotID(saved.Depots, repo) },
-		ResticID: func(repo string) string { return vaulticConfiguredResticID(saved.Depots, repo) },
+		DepotID:          func(repo string) string { return vaulticConfiguredDepotID(saved.Depots, repo) },
+		ResticID:         func(repo string) string { return vaulticConfiguredResticID(saved.Depots, repo) },
 		Location:         func() *time.Location { return time.Local },
 	})
 	retention = newVaulticRetentionController(vaulticRetentionHooks{
@@ -723,7 +723,7 @@ func vaulticMain(startHidden bool) {
 			return nil
 		},
 		Repository: func() string { return repos.Active() },
-		DepotID: func(repo string) string { return vaulticConfiguredDepotID(saved.Depots, repo) },
+		DepotID:    func(repo string) string { return vaulticConfiguredDepotID(saved.Depots, repo) },
 		Run: func(title string, fn func(context.Context, global.Options) error, finish func() error) {
 			runner.Run(title, repos.Active(), repos.Password.Text, vaulticRunOptions{}, fn, finish)
 		},
@@ -738,14 +738,14 @@ func vaulticMain(startHidden bool) {
 		Exclusions: profiles.Exclusions, PreviewExclusions: profiles.Preview, ExclusionSummary: profiles.ExclusionSummary,
 		Sources: profiles.Section, BackupNow: backup.BackupButton, LastReport: backup.ReportButton,
 		ManualDestination: manualRepository,
-		FirstReturn: firstFromSources,
-		Retention: retention.Content,
-		TabsReady: func(tabs *container.AppTabs) { backupTabs = tabs },
+		FirstReturn:       firstFromSources,
+		Retention:         retention.Content,
+		TabsReady:         func(tabs *container.AppTabs) { backupTabs = tabs },
 	}, automationUI.Content)
 	snapshotPage := vaulticSnapshotPage(vaulticSnapshotParts{
 		Refresh: snapshots.Refresh, Details: snapshots.DetailsScroll,
 		Search: snapshots.Search, SearchCount: snapshots.SearchCount, RepositoryContext: restoreRepository,
-		FindFile: snapshots.FindFile,
+		FindFile:      snapshots.FindFile,
 		DetailsButton: snapshots.DetailsButton, Compare: snapshots.Compare,
 		Explorer: snapshots.Explorer, Restore: snapshots.Restore,
 		List: snapshots.list, Empty: snapshots.Empty,

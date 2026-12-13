@@ -338,7 +338,6 @@ func TestVaulticHistoryAppendAndRenameRollbackOnWriteFailure(t *testing.T) {
 	}
 }
 
-
 func TestVaulticHistoryEvidenceRequiresBothConfigurationIDs(t *testing.T) {
 	a := "0123456789abcdef0123456789abcdef"
 	b := "fedcba9876543210fedcba9876543210"
@@ -394,7 +393,6 @@ func TestVaulticScheduledSlotDoesNotMatchReplacementIdentity(t *testing.T) {
 	}
 }
 
-
 func TestVaulticNativeHistoryEvidenceExcludesPreBindingRecords(t *testing.T) {
 	profile, depot := strings.Repeat("a", 32), strings.Repeat("b", 32)
 	native := strings.Repeat("c", 64)
@@ -418,7 +416,6 @@ func TestVaulticNativeHistoryEvidenceExcludesPreBindingRecords(t *testing.T) {
 		t.Fatal("historical activity was lost")
 	}
 }
-
 
 func TestVaulticSampleEvidenceIsScopedAndNeverBackupEvidence(t *testing.T) {
 	profile, depot := strings.Repeat("a", 32), strings.Repeat("b", 32)
