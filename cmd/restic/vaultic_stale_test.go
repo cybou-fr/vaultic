@@ -122,8 +122,11 @@ func TestVaulticAutomationSummaryShowsTheStaleWarning(t *testing.T) {
 	f := newAutomationFixture(t)
 	f.profile.Schedule = &vaulticSchedule{Kind: vaulticScheduleDaily, Enabled: true, Time: "09:00", Repository: "local:/repo",
 		LastSlot: f.now.Add(-200 * time.Hour).Format(time.RFC3339)}
-	_ = f.history.Append(vaulticRunRecord{ID: "old", Profile: "Documents", Repository: "local:/repo", Status: vaulticStatusSuccess,
-		SnapshotID: "abcd1111", Ended: f.now.Add(-100 * time.Hour)})
+	if err := f.history.Append(vaulticRunRecord{ID: "old", Profile: "Documents", ProfileID: automationTestProfileID,
+		DepotID: automationTestDepotID, Repository: "local:/repo", Status: vaulticStatusSuccess,
+		SnapshotID: "abcd1111", Ended: f.now.Add(-100 * time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
 	sum := vaulticSummarize(f.ui.hooks)
 	if !strings.Contains(sum.Warning, "plus de deux fois l'intervalle") {
 		t.Fatalf("warning: %q", sum.Warning)
