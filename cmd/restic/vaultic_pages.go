@@ -167,11 +167,10 @@ func vaulticBackupPage(p vaulticBackupParts, automationContent fyne.CanvasObject
 		container.NewGridWithColumns(2, p.DuplicateProfile, p.DeleteProfile),
 		container.NewGridWithColumns(2, p.Exclusions, p.PreviewExclusions),
 	)))
-	launchScroll := container.NewVScroll(container.NewBorder(
-		container.NewPadded(container.NewVBox(p.ExclusionSummary, profileOptions)),
-		container.NewPadded(vaulticSurface(launchActions)),
-		nil, nil, container.NewPadded(vaulticSurface(p.Sources)),
-	))
+	launchScroll := container.NewVScroll(container.NewPadded(container.NewBorder(
+		nil, container.NewVBox(p.ExclusionSummary, profileOptions, vaulticSurface(launchActions)),
+		nil, nil, vaulticSurface(p.Sources),
+	)))
 	tabs := container.NewAppTabs(
 		container.NewTabItemWithIcon(vaulticT("Lancement"), theme.MediaPlayIcon(), launchScroll),
 		container.NewTabItemWithIcon(vaulticT("Automatisation"), theme.HistoryIcon(), automationScroll),
@@ -204,7 +203,7 @@ type vaulticSnapshotParts struct {
 }
 
 func vaulticSnapshotPage(p vaulticSnapshotParts) *container.Scroll {
-	top := container.NewVBox(vaulticPageHeading(vaulticT("Restauration"), vaulticT("Parcourez les versions par date, comparez les changements et restaurez vos fichiers.")))
+	top := container.NewVBox(vaulticHeading(vaulticT("Restauration"), 26))
 	if p.RepositoryContext != nil {
 		top.Add(p.RepositoryContext)
 	}
@@ -219,7 +218,6 @@ func vaulticSnapshotPage(p vaulticSnapshotParts) *container.Scroll {
 	if p.SearchCount != nil {
 		top.Add(p.SearchCount)
 	}
-	top.Add(vaulticCaption(vaulticT("Chronologie des instantanés")))
 	return container.NewVScroll(container.NewBorder(
 		container.NewPadded(top),
 		container.NewPadded(vaulticSurface(container.NewVBox(

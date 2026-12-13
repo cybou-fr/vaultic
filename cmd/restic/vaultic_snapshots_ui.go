@@ -107,6 +107,7 @@ func newVaulticSnapshotsController(hooks vaulticSnapshotsHooks) *vaulticSnapshot
 		}
 	}
 	c.Search = widget.NewEntry()
+	c.Search.Hide()
 	c.Search.SetPlaceHolder(vaulticT("Rechercher par date, machine, source ou identifiant"))
 	c.SearchCount = vaulticWrappedLabel("")
 	c.SearchCount.Hide()
@@ -194,20 +195,29 @@ func (c *vaulticSnapshotsController) UpdateState(busy bool) {
 	} else {
 		c.Empty.Hide()
 	}
-	if c.loaded && len(c.snapshots) > 0 && len(c.visible) == 0 {
+	hasRepo := c.hooks.ActiveRepository() != ""
+	if !hasRepo {
+		c.emptyLabel.SetText(vaulticT("Connectez un dépôt existant pour retrouver vos fichiers. Vous pouvez restaurer sans créer de sauvegarde."))
+	} else if c.loaded && len(c.snapshots) > 0 && len(c.visible) == 0 {
 		c.emptyLabel.SetText(vaulticT("Aucun instantané ne correspond à la recherche."))
 	} else if c.loaded {
 		c.emptyLabel.SetText(vaulticT("Ce dépôt ne contient aucun instantané."))
 	} else {
 		c.emptyLabel.SetText(vaulticT("Actualisez l’historique pour afficher les instantanés du dépôt."))
 	}
-	if !busy && c.loaded {
-		c.Search.Enable()
+	if hasRepo && c.loaded && len(c.snapshots) > 0 {
+		c.Search.Show()
+		if busy {
+			c.Search.Disable()
+		} else {
+			c.Search.Enable()
+		}
 	} else {
 		c.Search.Disable()
+		c.Search.Hide()
 	}
-	vaulticSetButtonEnabled(c.FindFile, !busy && c.hooks.ActiveRepository() != "")
-	canUse := !busy && c.selected >= 0 && c.selected < len(c.visible)
+	vaulticSetButtonEnabled(c.FindFile, !busy && hasRepo)
+	canUse := hasRepo && !busy && c.selected >= 0 && c.selected < len(c.visible)
 	vaulticSetButtonEnabled(c.Explorer, canUse)
 	vaulticSetButtonEnabled(c.Restore, canUse)
 	vaulticSetButtonEnabled(c.DetailsButton, canUse)
@@ -241,7 +251,7 @@ func vaulticFilterSnapshots(list []vaulticSnapshot, query string) []vaulticSnaps
 
 func (c *vaulticSnapshotsController) applySearch() {
 	c.visible = vaulticFilterSnapshots(c.snapshots, c.Search.Text)
-	if c.loaded {
+	if c.loaded && len(c.snapshots) > 0 {
 		c.SearchCount.Show()
 		c.SearchCount.SetText(fmt.Sprintf(vaulticT("%d sur %d instantané(s)"), len(c.visible), len(c.snapshots)))
 	} else {
