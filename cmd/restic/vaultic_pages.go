@@ -34,7 +34,7 @@ type vaulticOverviewParts struct {
 	RecentRun                  fyne.CanvasObject
 	RecentSnapshot             fyne.CanvasObject
 	NextStep                   fyne.CanvasObject
-	FirstGuide                 fyne.CanvasObject
+	FirstGuide                 *vaulticFirstBackupGuide
 	Protection                 fyne.CanvasObject
 	ProtectionWarning          fyne.CanvasObject
 	StartBackup, Setup         *widget.Button
@@ -57,13 +57,7 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 			vaulticStatCard(vaulticT("DERNIÈRE SAUVEGARDE RÉUSSIE"), p.RecentRun),
 		),
 	)
-	nextBody := container.NewVBox(vaulticHeading(vaulticT("Prochaine étape"), 19))
-	nextBody.Add(p.NextStep)
-	nextBody.Add(p.StartBackup)
-	nextBody.Add(p.ViewSnapshots)
-	if p.FirstGuide != nil {
-		nextBody.Add(p.FirstGuide)
-	}
+	nextBody := container.NewVBox(p.FirstGuide.title, p.NextStep, vaulticActions(p.StartBackup, p.ViewSnapshots), p.FirstGuide.Content)
 	nextStep := vaulticSurface(nextBody)
 	content := container.NewVBox(
 		vaulticHeading(vaulticT("Vue d’ensemble"), 26),
@@ -73,11 +67,9 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 	}
 	content.Add(nextStep)
 	if p.Protection != nil {
-		content.Add(vaulticSurface(container.NewVBox(
-			vaulticHeading(vaulticT("Protection par profil"), 19),
-			vaulticWrappedLabel(vaulticT("Les résultats concernent les identifiants actuels. Un test de restauration ne vérifie qu'un fichier, à une date donnée, et ne garantit ni la présence actuelle de l'instantané ni une restauration complète.")),
-			p.Protection,
-		)))
+		scope := vaulticWrappedLabel(vaulticT("Les résultats concernent les identifiants actuels. Un test de restauration ne vérifie qu'un fichier, à une date donnée, et ne garantit ni la présence actuelle de l'instantané ni une restauration complète."))
+		scope.Importance = widget.LowImportance
+		content.Add(container.NewVBox(container.NewPadded(vaulticHeading(vaulticT("Protection par profil"), 19)), p.Protection, scope))
 	}
 	content.Add(p.Setup)
 	// Technical counts describe loaded metadata, not protection. Keep them

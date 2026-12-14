@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
@@ -12,17 +13,25 @@ import (
 
 type vaulticFirstBackupGuide struct {
 	Content *fyne.Container
-	title   *widget.Label
+	title   *canvas.Text
+	states  [4]*widget.Label
+	marks   [4]*canvas.Rectangle
 	rows    [4]*widget.Label
 }
 
 func newVaulticFirstBackupGuide() *vaulticFirstBackupGuide {
-	g := &vaulticFirstBackupGuide{title: vaulticWrappedLabel("")}
-	g.title.TextStyle = fyne.TextStyle{Bold: true}
-	g.Content = container.NewVBox(g.title)
+	g := &vaulticFirstBackupGuide{title: vaulticHeading(vaulticT("Prochaine étape"), 19)}
+	progress := container.NewGridWithColumns(4)
+	g.Content = container.NewVBox(progress)
 	for i := range g.rows {
 		g.rows[i] = vaulticWrappedLabel("")
-		g.Content.Add(g.rows[i])
+		bar := canvas.NewRectangle(vaulticStroke)
+		bar.CornerRadius = 2
+		bar.SetMinSize(fyne.NewSize(0, 4))
+		g.marks[i] = bar
+		progress.Add(bar)
+		g.states[i] = widget.NewLabel("")
+		g.Content.Add(container.NewBorder(nil, nil, nil, g.states[i], g.rows[i]))
 	}
 	g.Content.Hide()
 	return g
@@ -31,10 +40,13 @@ func newVaulticFirstBackupGuide() *vaulticFirstBackupGuide {
 func (g *vaulticFirstBackupGuide) Refresh(f vaulticFirstBackupFacts) {
 	step := vaulticFirstBackupNext(f)
 	if step == vaulticFirstComplete {
+		g.title.Text = vaulticT("Prochaine étape")
+		g.title.Refresh()
 		g.Content.Hide()
 		return
 	}
-	g.title.SetText(fmt.Sprintf(vaulticT("Première sauvegarde · étape %d sur 4"), int(step)+1))
+	g.title.Text = fmt.Sprintf(vaulticT("Première sauvegarde · étape %d sur 4"), int(step)+1)
+	g.title.Refresh()
 	titles := []string{
 		vaulticT("Choisir les fichiers et dossiers"),
 		vaulticT("Choisir le lieu de sauvegarde"),
@@ -44,17 +56,26 @@ func (g *vaulticFirstBackupGuide) Refresh(f vaulticFirstBackupFacts) {
 	done := []bool{f.HasSources, f.HasRepository, f.HasPassword && f.HasBinding, false}
 	for i, row := range g.rows {
 		state := vaulticT("À faire")
+		g.marks[i].FillColor = vaulticStroke
+		g.states[i].Importance = widget.LowImportance
 		if done[i] {
 			state = vaulticT("Prêt")
+			g.marks[i].FillColor = vaulticAccent
+			g.states[i].Importance = widget.SuccessImportance
 		} else if i == int(step) {
 			state = vaulticT("Étape actuelle")
+			g.marks[i].FillColor = vaulticText
+			g.states[i].Importance = widget.MediumImportance
 		}
 		row.TextStyle = fyne.TextStyle{Bold: i == int(step)}
 		row.Importance = widget.MediumImportance
 		if done[i] {
 			row.Importance = widget.LowImportance
 		}
-		row.SetText(fmt.Sprintf("%d. %s — %s", i+1, titles[i], state))
+		g.marks[i].Refresh()
+		g.states[i].SetText(state)
+		row.SetText(fmt.Sprintf("%d. %s", i+1, titles[i]))
+		row.Refresh()
 	}
 	g.Content.Show()
 }

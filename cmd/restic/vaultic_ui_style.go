@@ -115,6 +115,28 @@ func vaulticCaption(text string) *canvas.Text {
 	return result
 }
 
+// Let a previously wide row shrink back to the width of its widest button.
+type vaulticActionLayout struct{ wrap fyne.Layout }
+
+func (l vaulticActionLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
+	l.wrap.Layout(objects, size)
+}
+
+func (l vaulticActionLayout) MinSize(objects []fyne.CanvasObject) fyne.Size {
+	size := l.wrap.MinSize(objects)
+	size.Width = 0
+	for _, o := range objects {
+		if o.Visible() {
+			size.Width = max(size.Width, o.MinSize().Width)
+		}
+	}
+	return size
+}
+
+func vaulticActions(buttons ...fyne.CanvasObject) *fyne.Container {
+	return container.New(vaulticActionLayout{layout.NewRowWrapLayout()}, buttons...)
+}
+
 func vaulticPageHeading(title, description string) fyne.CanvasObject {
 	return container.NewVBox(
 		vaulticHeading(title, 26),

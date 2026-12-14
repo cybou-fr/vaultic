@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -448,7 +449,11 @@ func vaulticMain(startHidden bool) {
 	protectionWarning := vaulticWrappedLabel("")
 	protectionWarning.Importance = widget.WarningImportance
 	protectionWarning.Hide()
-	var previousProtection []string
+	type profileCard struct {
+		name, body string
+		state      vaulticProtectionState
+	}
+	var previousProtection []profileCard
 	var previousProtectionBusy bool
 	var openProfile func(string)
 	refreshProtection = func() {
@@ -463,7 +468,7 @@ func vaulticMain(startHidden bool) {
 		} else {
 			protectionWarning.Hide()
 		}
-		rows := make([]string, 0, len(saved.Profiles)*3)
+		rows := make([]profileCard, 0, len(saved.Profiles))
 		activeRun, running := backup.Coord.Active()
 		for _, profile := range saved.Profiles {
 			h.Profile = func() vaulticBackupProfile { return profile }
@@ -498,17 +503,17 @@ func vaulticMain(startHidden bool) {
 			if sum.Warning != "" && problem == "" {
 				body += "\n" + sum.Warning
 			}
-			rows = append(rows, profile.Name, state.label(), body)
+			rows = append(rows, profileCard{name: profile.Name, state: state, body: body})
 		}
 		isBusy := busy.Load()
-		if strings.Join(rows, "\x00") == strings.Join(previousProtection, "\x00") && isBusy == previousProtectionBusy {
+		if slices.Equal(rows, previousProtection) && isBusy == previousProtectionBusy {
 			return
 		}
 		previousProtection = rows
 		previousProtectionBusy = isBusy
-		cards := make([]fyne.CanvasObject, 0, len(rows)/3)
-		for j := 0; j < len(rows); j += 3 {
-			name := rows[j]
+		cards := make([]fyne.CanvasObject, 0, len(rows))
+		for _, card := range rows {
+			name := card.name
 			title := vaulticWrappedLabel(name)
 			title.TextStyle = fyne.TextStyle{Bold: true}
 			open := widget.NewButton(vaulticT("Ouvrir le profil"), func() {
@@ -518,9 +523,17 @@ func vaulticMain(startHidden bool) {
 			})
 			open.Importance = widget.LowImportance
 			vaulticSetButtonEnabled(open, !isBusy)
-			stateLabel := vaulticWrappedLabel(rows[j+1])
+			stateLabel := vaulticWrappedLabel(card.state.label())
+			switch card.state {
+			case vaulticProtectionRecorded:
+				stateLabel.Importance = widget.SuccessImportance
+			case vaulticProtectionFailed:
+				stateLabel.Importance = widget.DangerImportance
+			case vaulticProtectionStale, vaulticProtectionUncertain, vaulticProtectionWaiting:
+				stateLabel.Importance = widget.WarningImportance
+			}
 			stateLabel.TextStyle = fyne.TextStyle{Bold: true}
-			cards = append(cards, vaulticSurfaceRaised(container.NewVBox(title, stateLabel, vaulticWrappedLabel(rows[j+2]), open)))
+			cards = append(cards, vaulticSurface(container.NewVBox(container.NewBorder(nil, nil, nil, open, title), stateLabel, vaulticWrappedLabel(card.body))))
 		}
 		protectionRows.Objects = cards
 		protectionRows.Refresh()
@@ -648,7 +661,7 @@ func vaulticMain(startHidden bool) {
 		SourceCount: profiles.CountValue, SnapshotCount: snapshots.CountValue, Repository: overviewRepository,
 		RecentRun: recentRunValue, RecentSnapshot: snapshots.RecentValue,
 		StartBackup: startBackup, Setup: setupButton, ViewSnapshots: viewSnapshots, ViewStorage: viewStorage,
-		NextStep: overviewHint, FirstGuide: firstGuide.Content, Protection: protectionRows, ProtectionWarning: protectionWarning,
+		NextStep: overviewHint, FirstGuide: firstGuide, Protection: protectionRows, ProtectionWarning: protectionWarning,
 	})
 	repositoriesPage := vaulticRepositoriesPage(vaulticRepositoriesParts{
 		SavedList: repos.ListBox, ActiveRepository: repos.Value, Password: repos.Password,
