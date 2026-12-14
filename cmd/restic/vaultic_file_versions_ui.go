@@ -89,7 +89,7 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 	details := vaulticWrappedLabel("")
 	details.Selectable = true
 	selection := container.NewVScroll(details)
-	selection.SetMinSize(fyne.NewSize(0, 88))
+	selection.SetMinSize(fyne.NewSize(0, 120))
 	selection.Hide()
 	open := widget.NewButton(vaulticT("Ouvrir cette version"), nil)
 	open.Importance = widget.HighImportance

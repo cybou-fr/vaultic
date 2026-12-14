@@ -340,7 +340,7 @@ var vaulticEnglish = map[string]string{
 
 	"Ajoutez les fichiers et dossiers que vous souhaitez protéger.": "Add the files and folders you want to protect.",
 
-	"Lancez une sauvegarde du profil sélectionné vers le dépôt actif.": "Back up the selected profile to the active repository.",
+	"Sauvegardez ce profil dans le dépôt actif.": "Back up this profile to the active repository.",
 
 	"Confirmer la restauration":     "Confirm the restore",
 	"Connecter ":                    "Connect ",

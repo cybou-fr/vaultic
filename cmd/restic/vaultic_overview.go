@@ -34,7 +34,7 @@ func (action vaulticOverviewAction) presentation() (label, hint string) {
 	case vaulticOverviewPassword:
 		return vaulticT("Saisir le mot de passe"), vaulticT("Saisissez le mot de passe du dépôt restic.")
 	default:
-		return vaulticT("Sauvegarder maintenant"), vaulticT("Lancez une sauvegarde du profil sélectionné vers le dépôt actif.")
+		return vaulticT("Sauvegarder maintenant"), vaulticT("Sauvegardez ce profil dans le dépôt actif.")
 	}
 }
 
