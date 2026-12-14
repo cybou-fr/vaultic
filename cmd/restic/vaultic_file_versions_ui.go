@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path"
 	"strings"
 	"time"
 
@@ -60,9 +61,24 @@ func (c *vaulticSnapshotsController) findFileVersions() {
 	}, w).Show()
 }
 
+func vaulticVersionText(v vaulticFileVersion) (title, subtitle, info string) {
+	when := vaulticFormatMoment(v.Snapshot.Time, time.Local)
+	host := v.Snapshot.Hostname
+	if host == "" {
+		host = vaulticT("Machine non renseignée")
+	}
+	title = path.Base(v.Node.Path) + " · " + when
+	subtitle = shortID(v.Snapshot.ID) + " · " + host + " · " + v.Node.Path
+	info = v.Node.Path + "\n" + when + " · " + host
+	if v.Node.Size != nil {
+		info += " · " + vaulticBytes(*v.Node.Size)
+	}
+	return title, subtitle, info + "\n" + vaulticT("Instantané") + " : " + v.Snapshot.ID
+}
+
 func (c *vaulticSnapshotsController) showFileVersions(repository string, result vaulticVersionSearchResult, binding vaulticSampleBinding) {
 	w := c.hooks.App.NewWindow(vaulticT("Versions de fichiers"))
-	scope := fmt.Sprintf(vaulticT("%d instantané(s) parcouru(s) sur %d · %d résultat(s)"), result.Scanned, result.Total, len(result.Versions))
+	scope := fmt.Sprintf(vaulticT("Instantanés parcourus : %d / %d · Résultats : %d"), result.Scanned, result.Total, len(result.Versions))
 	if result.Limited {
 		scope += "\n" + vaulticT("Recherche partielle : certaines versions peuvent manquer.")
 	}
@@ -71,17 +87,21 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 	}
 	selected := -1
 	details := vaulticWrappedLabel("")
+	details.Selectable = true
+	selection := container.NewVScroll(details)
+	selection.SetMinSize(fyne.NewSize(0, 88))
+	selection.Hide()
 	open := widget.NewButton(vaulticT("Ouvrir cette version"), nil)
 	open.Importance = widget.HighImportance
 	open.Disable()
 	verify := widget.NewButton(vaulticT("Tester la restauration de ce fichier…"), nil)
 	verify.Disable()
-	list := widget.NewList(func() int { return len(result.Versions) }, vaulticListLabel, func(id widget.ListItemID, obj fyne.CanvasObject) {
+	list := widget.NewList(func() int { return len(result.Versions) }, vaulticTimelineTemplate, func(id widget.ListItemID, obj fyne.CanvasObject) {
 		if id < 0 || id >= len(result.Versions) {
 			return
 		}
-		v := result.Versions[id]
-		obj.(*widget.Label).SetText(vaulticFormatMoment(v.Snapshot.Time, time.Local) + " · " + v.Node.Path)
+		title, subtitle, _ := vaulticVersionText(result.Versions[id])
+		vaulticSetTimelineLabels(obj, title, subtitle)
 	})
 	list.OnSelected = func(id widget.ListItemID) {
 		if id < 0 || id >= len(result.Versions) {
@@ -89,17 +109,17 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		}
 		selected = id
 		v := result.Versions[id]
-		info := v.Node.Path + "\n" + v.Snapshot.Hostname + " · " + v.Snapshot.ID
-		if v.Node.Size != nil {
-			info += " · " + vaulticBytes(*v.Node.Size)
-		}
+		_, _, info := vaulticVersionText(v)
 		details.SetText(info)
+		selection.Show()
+		selection.ScrollToTop()
 		open.Enable()
 		vaulticSetButtonEnabled(verify, binding.valid() && c.hooks.History != nil && v.Node.Size != nil && *v.Node.Size <= vaulticSampleMaxBytes)
 	}
 	list.OnUnselected = func(widget.ListItemID) {
 		selected = -1
 		details.SetText("")
+		selection.Hide()
 		open.Disable()
 		verify.Disable()
 	}
@@ -135,6 +155,6 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 			c.confirmSampleRestore(w, repository, binding, result.Versions[selected])
 		}
 	}
-	w.SetContent(container.NewBorder(container.NewVBox(vaulticWrappedLabel(vaulticSafeLocation(repository)), vaulticWrappedLabel(scope)), container.NewVBox(details, open, verify), nil, nil, list))
+	w.SetContent(container.NewBorder(container.NewVBox(vaulticWrappedLabel(vaulticSafeLocation(repository)), vaulticWrappedLabel(scope)), container.NewVBox(selection, vaulticActions(open, verify)), nil, nil, list))
 	vaulticShowWindow(w, fyne.NewSize(850, 600), fyne.NewSize(520, 400))
 }

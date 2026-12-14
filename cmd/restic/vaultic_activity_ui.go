@@ -40,16 +40,19 @@ func vaulticFilterActivity(records []vaulticRunRecord, status, query string) []v
 }
 
 type vaulticActivityController struct {
-	Content  *container.Scroll
-	history  *vaulticHistoryStore
-	search   *widget.Entry
-	status   *widget.Select
-	count    *widget.Label
-	list     *widget.List
-	detail   *fyne.Container
-	records  []vaulticRunRecord
-	visible  []vaulticRunRecord
-	statuses map[string]string
+	description         *widget.Label
+	Content             *container.Scroll
+	history             *vaulticHistoryStore
+	search              *widget.Entry
+	status              *widget.Select
+	count               *widget.Label
+	list                *widget.List
+	detail              *fyne.Container
+	details             *container.Scroll
+	filters, resultPane *fyne.Container
+	records             []vaulticRunRecord
+	visible             []vaulticRunRecord
+	statuses            map[string]string
 }
 
 func newVaulticActivityController(history *vaulticHistoryStore) *vaulticActivityController {
@@ -63,22 +66,22 @@ func newVaulticActivityController(history *vaulticHistoryStore) *vaulticActivity
 		c.statuses[label] = status
 	}
 	c.search = widget.NewEntry()
-	c.search.SetPlaceHolder(vaulticT("Rechercher un profil, un dépôt ou un résultat"))
+	c.search.SetPlaceHolder(vaulticT("Profil, dépôt ou résultat"))
 	c.status = widget.NewSelect(options, nil)
+	c.status.PlaceHolder = all
 	c.status.SetSelected(all)
 	c.count = vaulticWrappedLabel("")
 	c.detail = container.NewVBox(vaulticWrappedLabel(vaulticT("Sélectionnez une opération pour consulter son résultat.")))
 	c.list = widget.NewList(
 		func() int { return len(c.visible) },
-		func() fyne.CanvasObject { return widget.NewLabel("") },
+		vaulticTimelineTemplate,
 		func(id widget.ListItemID, obj fyne.CanvasObject) {
 			if id < 0 || id >= len(c.visible) {
 				return
 			}
 			r := c.visible[id]
-			label := obj.(*widget.Label)
-			label.Truncation = fyne.TextTruncateEllipsis
-			label.SetText(vaulticFormatMoment(r.Started, time.Local) + " · " + vaulticStatusLabel(r.Status) + " · " + vaulticTriggerLabel(r.Trigger) + " · " + r.Profile)
+			title, subtitle := vaulticActivityLines(r)
+			vaulticSetTimelineLabels(obj, title, subtitle)
 		},
 	)
 	c.list.OnSelected = func(id widget.ListItemID) {
@@ -86,34 +89,47 @@ func newVaulticActivityController(history *vaulticHistoryStore) *vaulticActivity
 			return
 		}
 		r := c.visible[id]
-		c.detail.Objects = nil
+		c.detail.Objects = []fyne.CanvasObject{vaulticHistoryRow(r, time.Local)}
 		if r.Trigger != vaulticTriggerVerification {
 			c.detail.Add(vaulticWrappedLabel(vaulticT("Profil") + " : " + r.Profile))
 		}
 		c.detail.Add(vaulticWrappedLabel(vaulticT("Dépôt de destination") + " : " + vaulticSafeLocation(r.Repository)))
 		if r.Trigger == vaulticTriggerVerification {
-			c.detail.Add(vaulticWrappedLabel(vaulticT("Instantané") + " : " + r.SnapshotID))
+			idLabel := vaulticWrappedLabel(vaulticT("Instantané") + " : " + r.SnapshotID)
+			idLabel.Selectable = true
+			c.detail.Add(idLabel)
 		}
-		c.detail.Add(vaulticHistoryRow(r, time.Local))
-		if advice := vaulticActivityAdvice(r); advice != "" {
+		if advice := vaulticActivityAdvice(r); advice != "" && advice != r.Summary {
 			c.detail.Add(vaulticWrappedLabel(advice))
 		}
 		c.detail.Refresh()
+		c.details.ScrollToTop()
 	}
 	c.list.OnUnselected = func(widget.ListItemID) { c.clearDetail() }
 	c.search.OnChanged = func(string) { c.applyFilter() }
 	c.status.OnChanged = func(string) { c.applyFilter() }
-	details := container.NewVScroll(c.detail)
-	details.SetMinSize(fyne.NewSize(0, 100))
-	c.Content = container.NewVScroll(container.NewBorder(
-		container.NewVBox(
-			vaulticWrappedLabel(vaulticT("Historique local des sauvegardes, de la conservation et des tests de restauration.")),
-			c.search, c.status, c.count,
-		),
-		vaulticSurface(details), nil, nil, vaulticListViewport(c.list),
-	))
+	c.details = container.NewVScroll(c.detail)
+	c.details.SetMinSize(fyne.NewSize(0, 180))
+	c.filters = container.NewBorder(nil, nil, nil, c.status, c.search)
+	c.resultPane = container.NewBorder(nil, vaulticSurface(c.details), nil, nil, vaulticListViewport(c.list))
+	c.description = vaulticWrappedLabel(vaulticT("Historique local des sauvegardes, de la conservation et des tests de restauration."))
+	c.description.Importance = widget.LowImportance
+	c.Content = container.NewVScroll(container.NewBorder(container.NewVBox(c.description, c.filters, c.count), nil, nil, nil, c.resultPane))
 	c.Refresh()
 	return c
+}
+
+func vaulticActivityLines(r vaulticRunRecord) (string, string) {
+	title := vaulticStatusLabel(r.Status) + " · " + vaulticTriggerLabel(r.Trigger)
+	context := r.Profile
+	if context == "" {
+		context = vaulticSafeLocation(r.Repository)
+	}
+	subtitle := vaulticFormatMoment(r.Started, time.Local)
+	if context != "" {
+		subtitle += " · " + context
+	}
+	return title, subtitle
 }
 
 // Advice depends only on recorded outcomes, not on guesses about the cause.
@@ -145,6 +161,7 @@ func vaulticActivityAdvice(r vaulticRunRecord) string {
 func (c *vaulticActivityController) clearDetail() {
 	c.detail.Objects = []fyne.CanvasObject{vaulticWrappedLabel(vaulticT("Sélectionnez une opération pour consulter son résultat."))}
 	c.detail.Refresh()
+	c.details.ScrollToTop()
 }
 
 func (c *vaulticActivityController) applyFilter() {
@@ -152,12 +169,24 @@ func (c *vaulticActivityController) applyFilter() {
 	c.list.UnselectAll()
 	c.clearDetail()
 	c.list.Refresh()
+	if len(c.visible) == 0 {
+		c.resultPane.Hide()
+	} else {
+		c.resultPane.Show()
+	}
+	if len(c.records) == 0 && c.search.Text == "" && c.statuses[c.status.Selected] == "" {
+		c.filters.Hide()
+		c.description.Show()
+	} else {
+		c.filters.Show()
+		c.description.Hide()
+	}
 	if len(c.records) == 0 {
 		c.count.SetText(vaulticT("Aucune opération enregistrée."))
 	} else if len(c.visible) == 0 {
 		c.count.SetText(vaulticT("Aucune opération ne correspond aux filtres."))
 	} else {
-		c.count.SetText(fmt.Sprintf(vaulticT("%d sur %d opération(s)"), len(c.visible), len(c.records)))
+		c.count.SetText(fmt.Sprintf(vaulticT("Opérations affichées : %d / %d"), len(c.visible), len(c.records)))
 	}
 }
 

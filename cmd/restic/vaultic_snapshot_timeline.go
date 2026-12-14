@@ -39,10 +39,16 @@ func vaulticTimelineTemplate() fyne.CanvasObject {
 	title.Truncation = fyne.TextTruncateEllipsis
 	description := widget.NewLabel("")
 	description.Truncation = fyne.TextTruncateEllipsis
+	description.Importance = widget.LowImportance
 	return container.NewVBox(title, description)
 }
 
 func vaulticUpdateTimelineRow(object fyne.CanvasObject, snapshot vaulticSnapshot, previous *vaulticSnapshot, metrics *vaulticSnapshotMetrics) {
+	title, detail := vaulticTimelineRow(snapshot, previous, metrics)
+	vaulticSetTimelineLabels(object, title, detail)
+}
+
+func vaulticSetTimelineLabels(object fyne.CanvasObject, title, detail string) {
 	labels, ok := object.(*fyne.Container)
 	if !ok || len(labels.Objects) < 2 {
 		return
@@ -52,7 +58,6 @@ func vaulticUpdateTimelineRow(object fyne.CanvasObject, snapshot vaulticSnapshot
 	if !ok1 || !ok2 {
 		return
 	}
-	title, detail := vaulticTimelineRow(snapshot, previous, metrics)
 	header.SetText(title)
 	body.SetText(detail)
 }
