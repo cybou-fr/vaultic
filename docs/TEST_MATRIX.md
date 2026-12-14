@@ -1,5 +1,7 @@
 # Reliability test matrix
 
+See the [15 December native review](NATIVE_UX_2026-12-15.md) for the latest UI, recovery and release-check results.
+
 The [Windows reliability sprint](WINDOWS_RELIABILITY_SPRINT.md) records the current full-engine, recovery and security results. The [first Windows run](NATIVE_REVIEW_2026-12-13.md) preserves the baseline.
 
 | Scenario | Method | Expected evidence |
