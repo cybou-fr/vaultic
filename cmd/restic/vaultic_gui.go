@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -453,13 +452,12 @@ func vaulticMain(startHidden bool) {
 	protectionWarning := vaulticWrappedLabel("")
 	protectionWarning.Importance = widget.WarningImportance
 	protectionWarning.Hide()
-	type profileCard struct {
-		name, body string
-		state      vaulticProtectionState
-	}
-	var previousProtection []profileCard
-	var previousProtectionBusy bool
 	var openProfile func(string)
+	protectionCards := newVaulticProtectionCards(protectionRows, func(name string) {
+		if !busy.Load() && openProfile != nil {
+			openProfile(name)
+		}
+	})
 	refreshProtection = func() {
 		if automationUI == nil {
 			return
@@ -472,7 +470,7 @@ func vaulticMain(startHidden bool) {
 		} else {
 			protectionWarning.Hide()
 		}
-		rows := make([]profileCard, 0, len(saved.Profiles))
+		rows := make([]vaulticProtectionCardData, 0, len(saved.Profiles))
 		activeRun, running := backup.Coord.Active()
 		for _, profile := range saved.Profiles {
 			h.Profile = func() vaulticBackupProfile { return profile }
@@ -497,50 +495,29 @@ func vaulticMain(startHidden bool) {
 			if profile.Schedule != nil {
 				targetLabel = vaulticT("Dépôt de destination")
 			}
-			body := targetLabel + " : " + sum.Target +
-				"\n" + vaulticT("Dernière sauvegarde réussie") + " : " + sum.LastSuccess +
-				"\n" + vaulticT("Dernière tentative") + " : " + attempt +
-				"\n" + vaulticT("Fréquence") + " : " + sum.Schedule +
-				"\n" + vaulticT("Prochaine exécution") + " : " + sum.Next
 			sample, sampleFound := historyStore.LastSampleForSnapshot(depotID, nativeID, last.SnapshotID)
-			body += "\n" + vaulticT("Test de restauration du dernier instantané") + " : " + vaulticSampleSummary(sample, hasLast && bindingReady && sampleFound, h.Location())
-			if sum.Warning != "" && problem == "" {
-				body += "\n" + sum.Warning
+			lastDisplay := sum.LastSuccess
+			if hasLast && bindingReady {
+				lastDisplay = vaulticFormatMoment(last.Ended, h.Location())
 			}
-			rows = append(rows, profileCard{name: profile.Name, state: state, body: body})
-		}
-		isBusy := busy.Load()
-		if slices.Equal(rows, previousProtection) && isBusy == previousProtectionBusy {
-			return
-		}
-		previousProtection = rows
-		previousProtectionBusy = isBusy
-		cards := make([]fyne.CanvasObject, 0, len(rows))
-		for _, card := range rows {
-			name := card.name
-			title := vaulticWrappedLabel(name)
-			title.TextStyle = fyne.TextStyle{Bold: true}
-			open := widget.NewButton(vaulticT("Ouvrir le profil"), func() {
-				if !busy.Load() && openProfile != nil {
-					openProfile(name)
-				}
+			warning := sum.Warning
+			if problem != "" {
+				warning = "" // the global persistence warning remains visible
+			}
+			rows = append(rows, vaulticProtectionCardData{
+				key: vaulticProtectionCardKey(profile.ID, profile.Name),
+				name: profile.Name, state: state,
+				target: targetLabel + " : " + sum.Target,
+				last: vaulticT("Dernière sauvegarde réussie") + " : " + lastDisplay,
+				next: vaulticT("Prochaine exécution") + " : " + sum.Next,
+				sample: vaulticT("Test de restauration du dernier instantané") + " : " + vaulticSampleSummary(sample, hasLast && bindingReady && sampleFound, h.Location()),
+				details: vaulticT("Dernière sauvegarde réussie") + " : " + sum.LastSuccess +
+					"\n" + vaulticT("Dernière tentative") + " : " + attempt +
+					"\n" + vaulticT("Fréquence") + " : " + sum.Schedule,
+				warning: warning,
 			})
-			open.Importance = widget.LowImportance
-			vaulticSetButtonEnabled(open, !isBusy)
-			stateLabel := vaulticWrappedLabel(card.state.label())
-			switch card.state {
-			case vaulticProtectionRecorded:
-				stateLabel.Importance = widget.SuccessImportance
-			case vaulticProtectionFailed:
-				stateLabel.Importance = widget.DangerImportance
-			case vaulticProtectionStale, vaulticProtectionUncertain, vaulticProtectionWaiting:
-				stateLabel.Importance = widget.WarningImportance
-			}
-			stateLabel.TextStyle = fyne.TextStyle{Bold: true}
-			cards = append(cards, vaulticSurface(container.NewVBox(container.NewBorder(nil, nil, nil, open, title), stateLabel, vaulticWrappedLabel(card.body))))
 		}
-		protectionRows.Objects = cards
-		protectionRows.Refresh()
+		protectionCards.Refresh(rows, busy.Load())
 	}
 	firstFacts := func() vaulticFirstBackupFacts {
 		profile, repository := profiles.Current(), repos.Active()

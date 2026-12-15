@@ -208,3 +208,19 @@ func vaulticSurfaceRaised(content fyne.CanvasObject) fyne.CanvasObject {
 	bg.CornerRadius = 12
 	return container.NewStack(bg, container.NewPadded(content))
 }
+
+
+// Apply the semantic state consistently without encoding meaning in color alone.
+func vaulticApplyProtectionStatus(label *widget.Label, state vaulticProtectionState) {
+	label.Importance = widget.MediumImportance
+	switch state {
+	case vaulticProtectionRecorded:
+		label.Importance = widget.SuccessImportance
+	case vaulticProtectionFailed:
+		label.Importance = widget.DangerImportance
+	case vaulticProtectionStale, vaulticProtectionUncertain, vaulticProtectionWaiting:
+		label.Importance = widget.WarningImportance
+	}
+	label.SetText(state.label())
+	label.Refresh()
+}
