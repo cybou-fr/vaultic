@@ -110,3 +110,7 @@ First source increment: reusable compact protection cards, stable Activity selec
 ## Experience 2.0 — Recovery Studio
 
 In-page editable file search, grouped versions and direct restoration now have a source implementation. Native acceptance remains pending; see [Experience 2.0](EXPERIENCE_2_0.md).
+
+## Experience 2.0 — appearance
+
+Semantic light/dark palettes and persisted dark/light/system-at-launch selection are implemented in source. Native rendering and OS preference acceptance pending. See EXPERIENCE_2_0.md.

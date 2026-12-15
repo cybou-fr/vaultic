@@ -617,3 +617,7 @@ Prioritize the new acceptance matrix and actual screenshots before adding the ne
 ## Recovery Studio acceptance — 15 December 2026
 
 Run the new source increment checks in [Experience 2.0](EXPERIENCE_2_0.md) before further visual work. Use native screenshots, byte-exact restores and the existing full release verification, not isolated test results as a release claim.
+
+## Appearance acceptance — 15 December 2026
+
+The new light/dark/system-at-launch implementation requires native build and visual acceptance in both languages and both palettes. Follow [Experience 2.0](EXPERIENCE_2_0.md). Do not advertise live switching or compliance based on palette tests.

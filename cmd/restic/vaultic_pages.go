@@ -255,15 +255,15 @@ func vaulticSettingsPage(background, language, update, diagnostics fyne.CanvasOb
 	content.Add(vaulticSurface(container.NewVBox(
 		vaulticHeading(vaulticT("Langue")+" / Language", 19),
 		language,
-	))
+	)))
 	content.Add(vaulticSurface(container.NewVBox(
 		vaulticHeading(vaulticT("Arrière-plan"), 19),
 		background,
-	))
+	)))
 	content.Add(vaulticSurface(container.NewVBox(
 		vaulticHeading(vaulticT("Diagnostic"), 19),
 		diagnostics,
-	))
+	)))
 	content.Add(vaulticSurface(container.NewVBox(
 		vaulticHeading(vaulticT("À propos de Vaultic"), 19),
 		vaulticWrappedLabel(vaulticT("Les dépôts Vaultic utilisent le format restic.")),
@@ -272,7 +272,7 @@ func vaulticSettingsPage(background, language, update, diagnostics fyne.CanvasOb
 		widget.NewLabel(vaulticT("Auteur : ")+vaulticAuthor),
 		widget.NewLabel(vaulticT("Moteur intégré — ")+global.Version),
 		update,
-	))
+	)))
 	return container.NewVScroll(container.NewPadded(content))
 }
 

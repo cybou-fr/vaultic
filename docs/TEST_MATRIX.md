@@ -151,3 +151,12 @@ Prior Windows pass predates these changes. See EXPERIENCE_2_0.md.
 | Editable query, explicit version, busy gate and native-ID invalidation | Headless package regression added, not run |
 | Catalog duplicate/format/newline scan | PASS: 961 keys; AST coverage not run |
 | Actual search, older page, restore, sample test, FR/EN DPI and keyboard | Native acceptance pending |
+
+## Appearance — 15 December 2026
+
+| Scenario | Evidence |
+| --- | --- |
+| Seven mode resolution cases; 22 opaque palette contrast pairs | PASS: exact standalone Go files, race detector |
+| Fyne theme mapping and settings persistence/rollback | Package regressions added, not run |
+| Catalog duplicate/format/newline scan | PASS: 967 keys; AST coverage pending |
+| Native light/dark/system startup, focus, icons and DPI | Pending native acceptance |

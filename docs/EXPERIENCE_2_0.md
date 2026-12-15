@@ -169,3 +169,56 @@ and previous package regressions must run locally.
 Next: validate the new studio and simplify measured friction. Then design
 theme tokens and light/dark/system appearance; independently address
 current-source evidence and explicit per-plan manual destinations.
+
+
+## Third increment: light, dark and system appearance — 15 December 2026
+
+- `81f5b4f`: semantic palettes for native Fyne widgets, custom surfaces,
+  headings, status colors, storage selection and backend icon strokes.
+  Preserve the distinct brand icon. Light primary uses #08705E on white
+  foreground; dark retains #51E3C1 on midnight foreground.
+- `bdb3d49`: persist an optional appearance field (dark/light/system)
+  through the existing atomic settings path. Legacy/unknown settings
+  preserve dark. Apply the resolved theme before building widgets.
+  System mode reads Fyne's reported theme variant at startup. The
+  settings selector explicitly says restart is required; no live switch
+  or automatic restart. Failed settings persistence restores the prior
+  value and selector state.
+- `483f11f`: pure palette and preference-resolution tests, Fyne theme
+  mapping regression, and settings formatting. Final follow-up corrects
+  the settings page's nested call delimiters.
+
+Evidence: executed the exact palette and test files with Go 1.23.2,
+GO111MODULE=off GOTOOLCHAIN=local go test -race -v -count=1 .
+Git blobs 6336316a59e047cb789ad00d2e409ded0e1557f0 and
+ae762a3fbaf144d6dafd3fe4d196b325b5d3299b. Both test functions passed,
+including seven preference cases and 22 opaque contrast pairs (11 per
+palette). No stubs or Fyne dependencies in those two files.
+Light body/background 14.15:1, muted/raised 6.20:1, primary label
+6.02:1, warning/raised 6.08:1, error/raised 6.07:1, input border/raised
+3.43:1. Dark input border/raised 3.20:1. Catalog static scan: 967 keys,
+no duplicates or format/newline mismatches. Full AST coverage not run.
+
+This is source implementation only. Native build, settings UI persistence
+regression, Fyne theme mapping regression, actual OS theme detection,
+physical display scaling, native focus and actual rendered contrast
+remain unverified in this environment. No claim of WCAG compliance.
+Do not infer that every Fyne fallback color or icon has been visually
+accepted. System appearance is resolved at launch, not observed live.
+
+### Native acceptance
+
+Build current main and repair integration, formatting and catalog failures.
+Test fresh/legacy preference, explicit dark and light, system under both
+OS themes, invalid preference, persistence failure, restart (including
+tray quit), language switching, portable preferences and no credential
+changes. Verify all principal pages, storage provider cards/icons,
+history, errors, focus, selection, progress, dialogs, disabled controls
+and Recovery Studio in both themes and languages at actual min size and
+available physical DPI. Record screenshots and compare visual contrast
+of composited states. Check startup theme choice when Fyne or OS theme
+settings differ. Do not silently restart or change any backup operation.
+
+Only after native acceptance, refine navigation, typography and visual
+spacing from evidence; then consider live appearance switching using
+theme-aware renderers rather than mutating global canvas colors.

@@ -42,7 +42,7 @@ type vaulticSettings struct {
 	// Language is "auto" (or empty), "fr" or "en".
 	Language string `json:"language,omitempty"`
 	// Appearance is dark (default), light, or system at startup.
-	Appearance string `json:"appearance,omitempty"`
+	Appearance    string              `json:"appearance,omitempty"`
 	Notifications *vaulticNotifyPrefs `json:"notifications,omitempty"`
 }
 
