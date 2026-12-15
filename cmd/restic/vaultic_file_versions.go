@@ -85,3 +85,31 @@ func vaulticFindFileVersions(ctx context.Context, ordered []vaulticSnapshot, sta
 	out.Limited = out.Truncated || out.Start+out.Scanned < out.Total
 	return out, ctx.Err()
 }
+
+// Group only within the scanned page. Never merge equal basenames from
+// distinct paths or hosts. Missing host metadata is not evidence that
+// different snapshots originate from the same machine.
+type vaulticFileVersionGroup struct {
+	Path, Host string
+	Indices    []int
+}
+
+func vaulticGroupFileVersions(versions []vaulticFileVersion) []vaulticFileVersionGroup {
+	type key struct{ path, host, unknownSnapshot string }
+	groups := make([]vaulticFileVersionGroup, 0)
+	index := make(map[key]int)
+	for i, v := range versions {
+		k := key{path: v.Node.Path, host: v.Snapshot.Hostname}
+		if k.host == "" {
+			k.unknownSnapshot = v.Snapshot.ID
+		}
+		n, ok := index[k]
+		if !ok {
+			n = len(groups)
+			index[k] = n
+			groups = append(groups, vaulticFileVersionGroup{Path: k.path, Host: k.host})
+		}
+		groups[n].Indices = append(groups[n].Indices, i)
+	}
+	return groups
+}

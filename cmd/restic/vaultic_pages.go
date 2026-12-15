@@ -184,9 +184,12 @@ func vaulticBackupPage(p vaulticBackupParts, automationContent fyne.CanvasObject
 }
 
 func vaulticSnapshotPage(c *vaulticSnapshotsController, repositoryContext fyne.CanvasObject) *container.Scroll {
-	top := container.NewVBox(vaulticHeading(vaulticT("Restauration"), 26), repositoryContext,
-		c.Empty, vaulticActions(c.FindFile, c.Refresh), c.Search, c.SearchCount)
-	return container.NewVScroll(container.NewBorder(container.NewPadded(top), nil, nil, nil, c.Results))
+	top := container.NewVBox(c.Empty, vaulticActions(c.FindFile, c.Refresh), c.Search, c.SearchCount)
+	c.SnapshotBrowser = container.NewBorder(top, nil, nil, nil, c.Results)
+	return container.NewVScroll(container.NewPadded(container.NewVBox(
+		vaulticHeading(vaulticT("Restauration"), 26), repositoryContext,
+		c.SnapshotBrowser, c.RecoveryStudio,
+	)))
 }
 
 type vaulticStorageParts struct {

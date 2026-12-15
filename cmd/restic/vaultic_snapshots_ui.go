@@ -63,6 +63,10 @@ type vaulticSnapshotsController struct {
 	Search                 *widget.Entry
 	SearchCount            *widget.Label
 	FindFile               *widget.Button
+	RecoveryStudio         *fyne.Container
+	SnapshotBrowser        *fyne.Container
+	closeStudio            func()
+	refreshStudio          func(bool)
 	Refresh, Explorer      *widget.Button
 	DetailsButton, Compare *widget.Button
 	Restore                *widget.Button
@@ -119,6 +123,8 @@ func newVaulticSnapshotsController(hooks vaulticSnapshotsHooks) *vaulticSnapshot
 	c.FindFile = widget.NewButtonWithIcon(vaulticT("Retrouver un fichier"), theme.SearchIcon(), c.findFileVersions)
 	c.FindFile.Importance = widget.HighImportance
 	c.FindFile.Disable()
+	c.RecoveryStudio = container.NewVBox()
+	c.RecoveryStudio.Hide()
 	c.Refresh = widget.NewButton(vaulticT("Actualiser les instantanés"), c.reload)
 	c.Explorer = widget.NewButton(vaulticT("Parcourir les fichiers…"), c.browse)
 	c.DetailsButton = widget.NewButtonWithIcon(vaulticT("Taille et fichiers…"), theme.InfoIcon(), c.measure)
@@ -186,6 +192,9 @@ func (c *vaulticSnapshotsController) resetSelection() {
 
 // Clear forgets the loaded snapshots, for example after switching repository.
 func (c *vaulticSnapshotsController) Clear() {
+	if c.closeStudio != nil {
+		c.closeStudio()
+	}
 	c.snapshots, c.visible = nil, nil
 	c.loaded = false
 	c.Search.SetText("")
@@ -240,6 +249,9 @@ func (c *vaulticSnapshotsController) UpdateState(busy bool) {
 	vaulticSetButtonEnabled(c.Restore, canUse)
 	vaulticSetButtonEnabled(c.DetailsButton, canUse)
 	vaulticSetButtonEnabled(c.Compare, canUse && len(c.snapshots) > 1)
+	if c.refreshStudio != nil {
+		c.refreshStudio(busy)
+	}
 }
 
 // Search only the loaded snapshot metadata; this never reads the repository.
