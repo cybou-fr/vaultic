@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"bytes"
 	"context"
 	"errors"
@@ -107,5 +108,28 @@ func TestVaulticFileVersionsCancellationAndLimit(t *testing.T) {
 	_, err = vaulticFindFileVersions(context.Background(), snapshots, 0, " ", lookup)
 	if err != nil || calls != 1 {
 		t.Fatal("empty query performed a lookup")
+	}
+}
+
+
+func TestVaulticDirectVersionRestoreRequiresExactRegularFile(t *testing.T) {
+	v := vaulticFileVersion{
+		Snapshot: vaulticSnapshot{ID: strings.Repeat("a", 64)},
+		Node:     vaulticSnapshotNode{Type: "file", Path: "/documents/report.pdf"},
+	}
+	if !vaulticCanRestoreVersion(v) {
+		t.Fatal("valid file version rejected")
+	}
+	for _, edit := range []func(*vaulticFileVersion){
+		func(v *vaulticFileVersion) { v.Snapshot.ID = "aaaa1111" },
+		func(v *vaulticFileVersion) { v.Node.Type = "dir" },
+		func(v *vaulticFileVersion) { v.Node.Path = "/" },
+		func(v *vaulticFileVersion) { v.Node.Path = "/../outside" },
+	} {
+		candidate := v
+		edit(&candidate)
+		if vaulticCanRestoreVersion(candidate) {
+			t.Fatalf("unsafe direct restore accepted: %+v", candidate)
+		}
 	}
 }

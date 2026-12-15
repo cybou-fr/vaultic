@@ -425,6 +425,9 @@ func vaulticMain(startHidden bool) {
 		RunVersionPage: func(w fyne.Window, fn func(context.Context, global.Options) error, done func() error, after func()) {
 			runner.Run(vaulticT("Recherche des versions"), repos.Active(), repos.Password.Text, vaulticRunOptions{Window: w, After: after}, fn, done)
 		},
+		RunVersionRestore: func(w fyne.Window, fn func(context.Context, global.Options) error, done func() error, after func()) {
+			runner.Run(vaulticT("Restauration de la sélection"), repos.Active(), repos.Password.Text, vaulticRunOptions{Window: w, After: after}, fn, done)
+		},
 		CancelVersionPage: runner.RequestCancel,
 		UpdateActions:     func() { updateActions() },
 		Run:               func(title string, fn func(context.Context, global.Options) error) { run(title, fn) },

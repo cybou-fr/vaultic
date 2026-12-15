@@ -106,6 +106,13 @@ func vaulticVersionText(v vaulticFileVersion) (title, subtitle, info string) {
 	return title, subtitle, info + "\n" + vaulticT("Instantané") + " : " + v.Snapshot.ID
 }
 
+// A direct restore targets exactly one regular file, never a directory or
+// a snapshot prefix. The engine independently validates the selected path.
+func vaulticCanRestoreVersion(v vaulticFileVersion) bool {
+	return vaulticFullSnapshotID.MatchString(v.Snapshot.ID) && v.Node.Type == "file" &&
+		v.Node.Path != "/" && vaulticValidateSnapshotPath(v.Node.Path) == nil
+}
+
 func (c *vaulticSnapshotsController) showFileVersions(repository string, result vaulticVersionSearchResult, binding vaulticSampleBinding, ordered []vaulticSnapshot, term string) {
 	w := c.hooks.App.NewWindow(vaulticT("Versions de fichiers"))
 	scope := vaulticWrappedLabel("")
@@ -115,6 +122,7 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 	cancel.Hide()
 	var earlierPages []int
 	pending := false
+	restoring := false
 	closed := false
 
 	selected := -1
@@ -123,8 +131,10 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 	selection := container.NewVScroll(details)
 	selection.SetMinSize(fyne.NewSize(0, 120))
 	selection.Hide()
+	restore := widget.NewButton(vaulticT("Restaurer cette version…"), nil)
+	restore.Importance = widget.HighImportance
+	restore.Disable()
 	open := widget.NewButton(vaulticT("Ouvrir cette version"), nil)
-	open.Importance = widget.HighImportance
 	open.Disable()
 	verify := widget.NewButton(vaulticT("Tester la restauration de ce fichier…"), nil)
 	verify.Disable()
@@ -145,6 +155,7 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		details.SetText(info)
 		selection.Show()
 		selection.ScrollToTop()
+		vaulticSetButtonEnabled(restore, !pending && c.hooks.RunVersionRestore != nil && vaulticCanRestoreVersion(v))
 		vaulticSetButtonEnabled(open, !pending)
 		vaulticSetButtonEnabled(verify, !pending && binding.valid() && c.hooks.History != nil && v.Node.Size != nil && *v.Node.Size <= vaulticSampleMaxBytes)
 	}
@@ -152,6 +163,7 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		selected = -1
 		details.SetText("")
 		selection.Hide()
+		restore.Disable()
 		open.Disable()
 		verify.Disable()
 	}
@@ -194,7 +206,9 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		} else if len(result.Versions) == 0 {
 			message += "\n" + vaulticT("Aucun fichier trouvé dans les instantanés parcourus.")
 		}
-		if pending {
+		if restoring {
+			message = vaulticT("Restauration en cours…")
+		} else if pending {
 			message = vaulticT("Recherche des versions") + "…"
 		}
 		scope.SetText(message)
@@ -205,9 +219,88 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		} else {
 			cancel.Hide()
 		}
-		vaulticSetButtonEnabled(open, !pending && selected >= 0)
-		vaulticSetButtonEnabled(verify, !pending && selected >= 0 && c.hooks.History != nil &&
+		hasSelection := selected >= 0 && selected < len(result.Versions)
+		vaulticSetButtonEnabled(restore, !pending && hasSelection && c.hooks.RunVersionRestore != nil && vaulticCanRestoreVersion(result.Versions[selected]))
+		vaulticSetButtonEnabled(open, !pending && hasSelection)
+		vaulticSetButtonEnabled(verify, !pending && hasSelection && c.hooks.History != nil &&
 			result.Versions[selected].Node.Size != nil && *result.Versions[selected].Node.Size <= vaulticSampleMaxBytes)
+	}
+	restore.OnTapped = func() {
+		if pending || selected < 0 || selected >= len(result.Versions) || c.hooks.RunVersionRestore == nil {
+			return
+		}
+		version := result.Versions[selected]
+		ready := func() bool {
+			return !closed && !pending && selected >= 0 && selected < len(result.Versions) &&
+				result.Versions[selected].Snapshot.ID == version.Snapshot.ID &&
+				result.Versions[selected].Node.Path == version.Node.Path &&
+				c.versionRepositoryMatches(repository, binding)
+		}
+		if !vaulticCanRestoreVersion(version) || !ready() {
+			dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Actualisez la liste des instantanés."), w)
+			return
+		}
+		dialog.NewFolderOpen(func(uri fyne.ListableURI, err error) {
+			if closed {
+				return
+			}
+			if err != nil {
+				dialog.ShowError(err, w)
+				return
+			}
+			if uri == nil {
+				return
+			}
+			if !ready() {
+				dialog.ShowInformation(vaulticT("Configuration modifiée"), vaulticT("Actualisez la liste des instantanés."), w)
+				return
+			}
+			destination, err := vaulticRestoreTarget(uri.Path())
+			if err != nil {
+				dialog.ShowError(err, w)
+				return
+			}
+			_, _, info := vaulticVersionText(version)
+			summary := fmt.Sprintf(vaulticT("%d élément(s) vers :\n%s\n\nLe dossier doit être vide. Les fichiers existants ne seront pas écrasés.\n\n%s"),
+				1, destination, vaulticSafeLocation(repository)+"\n"+info)
+			body := container.NewVScroll(vaulticWrappedLabel(summary))
+			body.SetMinSize(fyne.NewSize(320, 155))
+			dialog.NewCustomConfirm(vaulticT("Confirmer la restauration"), vaulticT("Restaurer"), vaulticT("Annuler"), body, func(ok bool) {
+				if !ok || closed {
+					return
+				}
+				if !ready() {
+					dialog.ShowInformation(vaulticT("Configuration modifiée"), vaulticT("Actualisez la liste des instantanés."), w)
+					return
+				}
+				pending, restoring = true, true
+				refresh()
+				c.hooks.RunVersionRestore(w, func(ctx context.Context, g global.Options) error {
+					if err := vaulticBindVersionRead(&g, repository, binding); err != nil {
+						return err
+					}
+					return vaulticRestoreSelected(ctx, g, version.Snapshot.ID, []vaulticSnapshotNode{version.Node}, destination)
+				}, func() error {
+					if closed {
+						return nil
+					}
+					content := vaulticWrappedLabel(vaulticT("La restauration est terminée. Vérifiez les fichiers dans le dossier suivant :") + "\n" + destination)
+					dialog.NewCustomConfirm(vaulticT("Restauration terminée"), vaulticT("Ouvrir le dossier restauré"), vaulticT("Fermer"), content, func(open bool) {
+						if open {
+							if err := c.hooks.App.OpenURL(vaulticFileURL(destination)); err != nil && !closed {
+								dialog.ShowError(err, w)
+							}
+						}
+					}, w).Show()
+					return nil
+				}, func() {
+					pending, restoring = false, false
+					if !closed {
+						refresh()
+					}
+				})
+			}, w).Show()
+		}, w).Show()
 	}
 	load := func(older bool) {
 		if pending || c.hooks.RunVersionPage == nil {
@@ -271,8 +364,9 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		}
 	})
 	refresh()
-	header := container.NewVBox(vaulticWrappedLabel(vaulticSafeLocation(repository)), scope,
+	header := container.NewVBox(vaulticWrappedLabel(vaulticSafeLocation(repository)),
+		vaulticMutedLabel(vaulticT("Nom ou chemin du fichier")+" : "+term), scope,
 		vaulticActions(previous, next, cancel))
-	w.SetContent(container.NewBorder(header, container.NewVBox(selection, vaulticActions(open, verify)), nil, nil, list))
+	w.SetContent(container.NewVScroll(container.NewBorder(header, container.NewVBox(selection, vaulticActions(restore, open, verify)), nil, nil, vaulticListViewport(list))))
 	vaulticShowWindow(w, fyne.NewSize(850, 600), fyne.NewSize(520, 400))
 }

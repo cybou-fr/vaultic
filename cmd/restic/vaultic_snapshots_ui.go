@@ -37,6 +37,7 @@ type vaulticSnapshotsHooks struct {
 	// RunWithDepot runs fn through the gate and then done on the UI thread.
 	RunWithDepot      func(title string, fn func(context.Context, global.Options) error, done func() error)
 	RunVersionPage    func(fyne.Window, func(context.Context, global.Options) error, func() error, func())
+	RunVersionRestore func(fyne.Window, func(context.Context, global.Options) error, func() error, func())
 	CancelVersionPage func()
 }
 
