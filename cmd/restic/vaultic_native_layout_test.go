@@ -1,12 +1,15 @@
 package main
 
 import (
+	"image/color"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 )
@@ -85,5 +88,41 @@ func TestVaulticVersionDetailsPreserveIdentity(t *testing.T) {
 	if !strings.HasPrefix(title, "résumé.txt") || strings.Contains(subtitle, " ·  · ") ||
 		!strings.Contains(info, v.Node.Path) || !strings.Contains(info, v.Snapshot.ID) || !strings.Contains(info, vaulticFormatMoment(v.Snapshot.Time, time.Local)) {
 		t.Fatal("version details lost the original path, date or full ID")
+	}
+}
+
+// This headless test exercises Fyne's actual layout contract. The pure
+// geometry test separately covers boundary conditions and long minima.
+func TestVaulticRecoveryPaneLayoutReflowsAndMeasuresHiddenPane(t *testing.T) {
+	test.NewTempApp(t)
+	a, b := canvas.NewRectangle(color.Transparent), canvas.NewRectangle(color.Transparent)
+	a.SetMinSize(fyne.NewSize(180, 160))
+	b.SetMinSize(fyne.NewSize(220, 200))
+	panes := container.New(vaulticRecoveryPaneLayout{}, a, b)
+	minimum := panes.MinSize()
+	if minimum.Width != 220 || minimum.Height < 360 {
+		t.Fatalf("unexpected minimum: %v", minimum)
+	}
+	for _, width := range []float32{1000, 420, 1000} {
+		panes.Resize(fyne.NewSize(width, minimum.Height))
+		if width > vaulticRecoveryWideWidth {
+			if b.Position().Y != 0 || b.Position().X < a.Size().Width || b.Position().X+b.Size().Width > width+0.001 {
+				t.Fatal("wide panes overlap or exceed the available width")
+			}
+		} else if b.Position().X != 0 || b.Position().Y < a.Size().Height || b.Position().Y+b.Size().Height > minimum.Height+0.001 {
+			t.Fatal("narrow panes overlap or exceed the measured height")
+		}
+		if panes.MinSize() != minimum {
+			t.Fatal("layout acquired a width-dependent minimum")
+		}
+	}
+	b.Hide()
+	panes.Refresh()
+	if panes.MinSize() != a.MinSize() {
+		t.Fatal("hidden version pane consumes space")
+	}
+	panes.Resize(fyne.NewSize(420, a.MinSize().Height))
+	if a.Position() != fyne.NewPos(0, 0) || a.Size().Width != 420 {
+		t.Fatal("single visible pane does not fill the space")
 	}
 }

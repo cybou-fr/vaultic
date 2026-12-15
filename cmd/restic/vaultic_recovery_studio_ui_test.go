@@ -74,6 +74,18 @@ func TestVaulticRecoveryStudioKeepsSearchAndVersionSelectionInMainPage(t *testin
 	if restore.Disabled() {
 		t.Fatal("explicit valid version should allow restoration")
 	}
+	// The same selected widgets are laid out in both modes. Reflow must
+	// not launch work or clear the explicitly selected historical version.
+	panes, ok := c.RecoveryStudio.Objects[1].(*fyne.Container)
+	if !ok {
+		t.Fatal("missing adaptive result panes")
+	}
+	for _, width := range []float32{1100, 420, 1100} {
+		panes.Resize(fyne.NewSize(width, panes.MinSize().Height))
+		if restore.Disabled() || runs != 0 || lists[1].Length() != 2 {
+			t.Fatal("resizing invalidated selection or launched an operation")
+		}
+	}
 	c.UpdateState(true)
 	if !restore.Disabled() || !query.Disabled() {
 		t.Fatal("workspace bypassed the global busy gate")

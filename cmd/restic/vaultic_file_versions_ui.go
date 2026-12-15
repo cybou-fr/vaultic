@@ -306,7 +306,8 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 			result.Versions[selected].Node.Size != nil && *result.Versions[selected].Node.Size <= vaulticSampleMaxBytes)
 		// Avoid empty lists and dead actions before the user has searched or
 		// chosen a file. Show the complete selected path above the versions.
-		if filesPanel != nil && versionsPanel != nil {
+		if filesPanel != nil && versionsPanel != nil && actionsPanel != nil {
+			layoutChanged := false
 			setVisible := func(obj fyne.CanvasObject, visible bool) {
 				if obj.Visible() == visible {
 					return
@@ -316,6 +317,7 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 				} else {
 					obj.Hide()
 				}
+				layoutChanged = true
 			}
 			setVisible(filesPanel, searched && len(grouped) > 0)
 			setVisible(versionsPanel, len(versionIndices) > 0)
@@ -323,6 +325,9 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 			setVisible(fileHint, len(versionIndices) == 0)
 			setVisible(versionHint, selected < 0)
 			c.RecoveryStudio.Refresh()
+			if layoutChanged && c.RestorePage != nil {
+				c.RestorePage.Refresh()
+			}
 		}
 	}
 	restore.OnTapped = func() {
