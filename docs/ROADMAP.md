@@ -118,3 +118,7 @@ Semantic light/dark palettes and persisted dark/light/system-at-launch selection
 ## Experience 2.0 — daily navigation and dashboard hierarchy
 
 Advanced tools disclosure, stable current-section marker and recorded-state profile summary are implemented in source. Native acceptance pending; see EXPERIENCE_2_0.md.
+
+## Experience 2.0 — adaptive recovery workspace
+
+Responsive result panes and inline incomplete-search feedback are in source. Native rendering, selection retention and integrated recovery acceptance remain pending; see EXPERIENCE_2_0.md.

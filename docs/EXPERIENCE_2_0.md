@@ -273,3 +273,52 @@ Studio layouts, keyboard navigation based on tested behavior, current
 source/exclusion evidence, and explicit per-plan manual destinations.
 No claims of best-in-class UX or accessibility compliance before actual
 native and participant evidence. No release or CI.
+
+
+## Fifth increment: adaptive recovery workspace — 15 December 2026
+
+- `d422e8e`: stable file and version panes reflow horizontally when the
+  available logical content width is at least 760 and both pane minimum
+  widths fit. At narrower widths the panes stack. Selected-version
+  details and actions remain below the lists. Existing widgets,
+  search boundaries, identity checks and confirmations are unchanged.
+  The layout reserves stacked minimum height at both widths to avoid a
+  width-dependent minimum-size feedback loop in a scrolling parent;
+  side-by-side lists use that height instead of reducing the page height.
+- `57158c3`: parent scroll refresh on result visibility changes; add
+  Fyne layout and selection-preservation regressions for wide/narrow/wide
+  transitions, single visible pane and hidden pane minimum size.
+- `4eff805`: inline incomplete-search feedback for failed/cancelled or
+  rejected search and pagination attempts. Prior results are explicitly
+  identified as retained; different queries still cannot act on them.
+
+Evidence: executed both exact committed pure Go geometry files, blobs
+f0e0ba3b7fcbd4486ac5389526485400b49deef1 and
+2921d7ed694a086be649c4f36b44440bcb729d7f, using Go 1.23.2,
+GO111MODULE=off GOTOOLCHAIN=local go test -race -v -count=1 .
+All nine subtests passed (breakpoint, minima, and intermediate size
+constraints). gofmt clean on those files. No Fyne stubs used. Static
+catalog scan: 972 entries, 0 duplicates and 0 format/newline differences.
+Full AST coverage remains pending.
+
+Native Fyne and restic were not built or run in the remote container;
+Go 1.23.2 is below the project's required toolchain and GitHub DNS
+resolution failed. The new Fyne regressions are not yet executed.
+No screenshot or real DPI result is claimed.
+
+### Native acceptance
+
+Build latest main and run all outstanding package/release checks. In
+FR/EN and both themes, resize an actual search result with multiple
+files and historical versions from wide to narrow and back. Confirm
+that files and versions reflow without overlap, the same version
+remains selected, lists remain scrollable and the restore action is
+reachable. Check long paths, an empty result, single group, no selected
+version, query edit, older batches, cancellation and global busy state.
+Measure content width, not physical screen pixels; the actual window
+breakpoint depends on the sidebar, padding and localized widget minima.
+Exercise failed and cancelled searches with and without prior results.
+Verify no new success is reported on failure, and stale queries cannot
+restore. Run actual exact-byte restores and sample verification on
+disposable repositories, check keyboard focus and physical DPI, and
+capture actual screenshots before further visual work.

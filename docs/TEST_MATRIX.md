@@ -169,3 +169,11 @@ Prior Windows pass predates these changes. See EXPERIENCE_2_0.md.
 | Navigation state, advanced disclosure, English labels | Package regression added/extended, not run |
 | Catalog duplicate/format/newline scan | PASS: 970 keys; AST coverage pending |
 | Actual native sidebar, focus, wrapping and DPI | Pending |
+
+## Adaptive Recovery Studio — 15 December 2026
+
+| Scenario | Evidence |
+| --- | --- |
+| Nine geometry cases | PASS: exact standalone source and test with Go race detector |
+| Fyne reflow, hidden panes, selection retention, incomplete-search feedback | Package regressions added/extended, not run |
+| Actual native resize, keyboard, DPI, integrated restore | Pending |

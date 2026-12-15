@@ -625,3 +625,7 @@ The new light/dark/system-at-launch implementation requires native build and vis
 ## Navigation and dashboard acceptance — 15 December 2026
 
 Complete the new fourth-increment acceptance checks in [Experience 2.0](EXPERIENCE_2_0.md) alongside the previous appearance and recovery studio tests before further native UI changes. Source and isolated tests are not release approval.
+
+## Adaptive Recovery Studio acceptance — 15 December 2026
+
+Complete fifth-increment checks in [Experience 2.0](EXPERIENCE_2_0.md) on the current native build. No CI or release; use actual screenshots and tests rather than source geometry as a visual acceptance result.
