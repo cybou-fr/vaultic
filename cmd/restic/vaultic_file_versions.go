@@ -19,33 +19,40 @@ type vaulticFileVersion struct {
 }
 
 type vaulticVersionSearchResult struct {
-	Versions []vaulticFileVersion
-	Scanned  int
-	Total    int
-	Limited  bool
+	Versions  []vaulticFileVersion
+	Scanned   int
+	Total     int
+	Limited   bool
+	Start     int
+	Truncated bool
 }
 
 type vaulticVersionLookup func(context.Context, string, string, int) ([]vaulticSnapshotNode, bool, error)
 
-func vaulticFindFileVersions(ctx context.Context, snapshots []vaulticSnapshot, query string, lookup vaulticVersionLookup) (vaulticVersionSearchResult, error) {
-	out := vaulticVersionSearchResult{Total: len(snapshots)}
+func vaulticOrderVersionSnapshots(snapshots []vaulticSnapshot) []vaulticSnapshot {
+	ordered := append([]vaulticSnapshot(nil), snapshots...)
+	sort.SliceStable(ordered, func(i, j int) bool {
+		if ordered[i].Time.Equal(ordered[j].Time) {
+			return ordered[i].ID < ordered[j].ID
+		}
+		return ordered[i].Time.After(ordered[j].Time)
+	})
+	return ordered
+}
+
+func vaulticFindFileVersions(ctx context.Context, ordered []vaulticSnapshot, start int, query string, lookup vaulticVersionLookup) (vaulticVersionSearchResult, error) {
+	start = max(0, min(start, len(ordered)))
+	out := vaulticVersionSearchResult{Total: len(ordered), Start: start}
 	query = strings.TrimSpace(query)
 	if query == "" {
 		return out, nil
 	}
-	ordered := append([]vaulticSnapshot(nil), snapshots...)
-	sort.SliceStable(ordered, func(i, j int) bool { return ordered[i].Time.After(ordered[j].Time) })
-	if len(ordered) > vaulticVersionSnapshotLimit {
-		ordered = ordered[:vaulticVersionSnapshotLimit]
-		out.Limited = true
-	}
-	for _, sn := range ordered {
+	for _, sn := range ordered[start:min(start+vaulticVersionSnapshotLimit, len(ordered))] {
 		if err := ctx.Err(); err != nil {
 			return out, err
 		}
 		remaining := vaulticVersionResultLimit - len(out.Versions)
 		if remaining == 0 {
-			out.Limited = true
 			break
 		}
 		nodes, truncated, err := lookup(ctx, sn.ID, query, remaining)
@@ -53,13 +60,13 @@ func vaulticFindFileVersions(ctx context.Context, snapshots []vaulticSnapshot, q
 			return out, err
 		}
 		out.Scanned++
-		out.Limited = out.Limited || truncated
+		out.Truncated = out.Truncated || truncated
 		for _, node := range nodes {
 			if node.Type != "file" {
 				continue
 			}
 			if len(out.Versions) == vaulticVersionResultLimit {
-				out.Limited = true
+				out.Truncated = true
 				break
 			}
 			out.Versions = append(out.Versions, vaulticFileVersion{Snapshot: sn, Node: node})
@@ -67,10 +74,14 @@ func vaulticFindFileVersions(ctx context.Context, snapshots []vaulticSnapshot, q
 	}
 	sort.SliceStable(out.Versions, func(i, j int) bool {
 		a, b := out.Versions[i], out.Versions[j]
+		if !a.Snapshot.Time.Equal(b.Snapshot.Time) {
+			return a.Snapshot.Time.After(b.Snapshot.Time)
+		}
 		if a.Node.Path != b.Node.Path {
 			return a.Node.Path < b.Node.Path
 		}
-		return a.Snapshot.Time.After(b.Snapshot.Time)
+		return a.Snapshot.ID < b.Snapshot.ID
 	})
+	out.Limited = out.Truncated || out.Start+out.Scanned < out.Total
 	return out, ctx.Err()
 }

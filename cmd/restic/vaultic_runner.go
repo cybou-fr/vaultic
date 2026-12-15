@@ -18,9 +18,11 @@ import (
 
 // vaulticRunOptions tunes one engine operation.
 type vaulticRunOptions struct {
-	Create          bool // the repository is being created: skip the local existence check
-	AllowNoPassword bool // a reachability test may run without a password
-	Inline          bool // report failures in the status line instead of a dialog
+	Create          bool        // the repository is being created: skip the local existence check
+	AllowNoPassword bool        // a reachability test may run without a password
+	Inline          bool        // report failures in the status line instead of a dialog
+	Window          fyne.Window // operation-specific parent for dialogs
+	After           func()      // restore UI state on success, cancellation or rejection
 }
 
 // vaulticRunnerHooks connects the runner to the application shell.
@@ -156,12 +158,21 @@ func (r *vaulticEngineRunner) Handle(ctx context.Context, title, line string, re
 func (r *vaulticEngineRunner) Run(title, repo, password string, opts vaulticRunOptions, fn func(context.Context, global.Options) error, finish func() error) {
 	h := r.hooks
 	w := h.Window
+	if opts.Window != nil {
+		w = opts.Window
+	}
 	if vaulticMissingConnectionInfo(repo, password, opts.AllowNoPassword) {
 		dialog.ShowInformation(vaulticT("Informations manquantes"), vaulticT("Indiquez un dépôt et son mot de passe."), w)
+		if opts.After != nil {
+			opts.After()
+		}
 		return
 	}
 	if !h.Busy.CompareAndSwap(false, true) {
 		dialog.ShowInformation(vaulticT("Opération en cours"), vaulticT("Une seule opération est autorisée à la fois."), w)
+		if opts.After != nil {
+			opts.After()
+		}
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -191,6 +202,9 @@ func (r *vaulticEngineRunner) Run(title, repo, password string, opts vaulticRunO
 			err = fn(ctx, gopts)
 		}
 		fyne.Do(func() {
+			if opts.After != nil {
+				defer opts.After()
+			}
 			cancel()
 			r.cancel = nil
 			h.Busy.Store(false)

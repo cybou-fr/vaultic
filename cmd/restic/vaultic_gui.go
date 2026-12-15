@@ -423,8 +423,12 @@ func vaulticMain(startHidden bool) {
 		DepotID:          func(repo string) string { return vaulticConfiguredDepotID(saved.Depots, repo) },
 		ResticID:         func(repo string) string { return vaulticConfiguredResticID(saved.Depots, repo) },
 		History:          historyStore,
-		UpdateActions:    func() { updateActions() },
-		Run:              func(title string, fn func(context.Context, global.Options) error) { run(title, fn) },
+		RunVersionPage: func(w fyne.Window, fn func(context.Context, global.Options) error, done func() error, after func()) {
+			runner.Run(vaulticT("Recherche des versions"), repos.Active(), repos.Password.Text, vaulticRunOptions{Window: w, After: after}, fn, done)
+		},
+		CancelVersionPage: runner.RequestCancel,
+		UpdateActions:     func() { updateActions() },
+		Run:               func(title string, fn func(context.Context, global.Options) error) { run(title, fn) },
 		RunWithDepot: func(title string, fn func(context.Context, global.Options) error, done func() error) {
 			runner.Run(title, repos.Active(), repos.Password.Text, vaulticRunOptions{}, fn, done)
 		},

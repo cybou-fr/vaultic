@@ -35,7 +35,9 @@ type vaulticSnapshotsHooks struct {
 	// Run runs an engine operation through the single gate.
 	Run func(title string, fn func(context.Context, global.Options) error)
 	// RunWithDepot runs fn through the gate and then done on the UI thread.
-	RunWithDepot func(title string, fn func(context.Context, global.Options) error, done func() error)
+	RunWithDepot      func(title string, fn func(context.Context, global.Options) error, done func() error)
+	RunVersionPage    func(fyne.Window, func(context.Context, global.Options) error, func() error, func())
+	CancelVersionPage func()
 }
 
 // vaulticSnapshotsController owns the snapshot list of the active repository,
