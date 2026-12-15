@@ -160,7 +160,12 @@ func TestVaulticEnglishInterfaceShowsNoFrenchOnItsMainScreens(t *testing.T) {
 		textsOf(vaulticSettingsPage(widget.NewLabel("x"), widget.NewLabel("y"), widget.NewLabel("z"), widget.NewLabel("w")), &texts)
 		textsOf(vaulticIntegrityPage(widget.NewButton("c", nil)), &texts)
 		textsOf(vaulticActivityPage(widget.NewLabel("l"), func() {}), &texts)
-		nav := vaulticNewNavigation(make([]fyne.CanvasObject, 8))
+		pages := make([]fyne.CanvasObject, len(vaulticNavLabels))
+		for j := range pages {
+			pages[j] = widget.NewLabel("")
+		}
+		nav := vaulticNewNavigation(pages)
+		nav.Navigate(vaulticPageStorage)
 		textsOf(nav.Sidebar, &texts)
 		texts = append(texts, vaulticNavLabels...)
 		m := newVaulticMaintenanceController(vaulticMaintenanceHooks{})

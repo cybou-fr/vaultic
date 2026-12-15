@@ -289,8 +289,9 @@ type vaulticNavigation struct {
 	Pages   *fyne.Container // stack showing the current page
 	pages   []fyne.CanvasObject
 	buttons  []*widget.Button
-	advanced *widget.Accordion
-	current  int
+	advanced        *widget.Accordion
+	advancedCurrent *widget.Label
+	current         int
 }
 
 // Rebuilt by vaulticLocalizeTables.
@@ -312,10 +313,14 @@ func vaulticNewNavigation(pages []fyne.CanvasObject) *vaulticNavigation {
 	tools := container.New(layout.NewCustomPaddedVBoxLayout(4),
 		n.buttons[vaulticPageIntegrity], n.buttons[vaulticPageStorage])
 	n.advanced = widget.NewAccordion(widget.NewAccordionItem(vaulticT("Outils avancés"), tools))
+	// A wrapped label avoids changing sidebar width when the active
+	// advanced page changes. It remains visible if the group is closed.
+	n.advancedCurrent = vaulticMutedLabel("")
+	n.advancedCurrent.Hide()
 	items := []fyne.CanvasObject{
 		n.buttons[vaulticPageOverview], n.buttons[vaulticPageBackup],
 		n.buttons[vaulticPageSnapshots], n.buttons[vaulticPageRepositories],
-		n.buttons[vaulticPageActivity], widget.NewSeparator(), n.advanced,
+		n.buttons[vaulticPageActivity], widget.NewSeparator(), n.advanced, n.advancedCurrent,
 		widget.NewSeparator(), n.buttons[vaulticPageSettings],
 	}
 	brand := container.NewHBox(container.NewGridWrap(fyne.NewSize(36, 36), widget.NewIcon(vaulticAppIcon())), container.NewCenter(vaulticHeading(vaulticT("Vaultic"), 24)))
@@ -334,14 +339,14 @@ func (n *vaulticNavigation) Navigate(index int) {
 		return
 	}
 	if index == vaulticPageIntegrity || index == vaulticPageStorage {
-		n.advanced.Items[0].Title = vaulticT("Outils avancés") + " · " + vaulticNavLabels[index]
+		n.advancedCurrent.SetText(vaulticT("Section actuelle : ") + vaulticNavLabels[index])
+		n.advancedCurrent.Show()
 		if !n.advanced.Items[0].Open {
 			n.advanced.Open(0)
 		}
 	} else {
-		n.advanced.Items[0].Title = vaulticT("Outils avancés")
+		n.advancedCurrent.Hide()
 	}
-	n.advanced.Refresh()
 	if n.current != index {
 		n.Pages.Objects = []fyne.CanvasObject{n.pages[index]}
 		n.Pages.Refresh()

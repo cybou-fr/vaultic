@@ -24,11 +24,11 @@ func TestVaulticNavigationRevealsAdvancedDestinationAndKeepsPages(t *testing.T) 
 	n.Navigate(vaulticPageBackup)
 	n.Navigate(vaulticPageStorage)
 	if n.current != vaulticPageStorage || !n.advanced.Items[0].Open ||
-		!strings.Contains(n.advanced.Items[0].Title, vaulticNavLabels[vaulticPageStorage]) {
+		!n.advancedCurrent.Visible() || !strings.Contains(n.advancedCurrent.Text, vaulticNavLabels[vaulticPageStorage]) {
 		t.Fatal("contextual navigation did not reveal the advanced destination")
 	}
 	n.advanced.Close(0)
-	if !strings.Contains(n.advanced.Items[0].Title, vaulticNavLabels[vaulticPageStorage]) {
+	if !n.advancedCurrent.Visible() || !strings.Contains(n.advancedCurrent.Text, vaulticNavLabels[vaulticPageStorage]) {
 		t.Fatal("collapsed group lost the active page indication")
 	}
 	n.Navigate(vaulticPageStorage)
@@ -36,6 +36,9 @@ func TestVaulticNavigationRevealsAdvancedDestinationAndKeepsPages(t *testing.T) 
 		t.Fatal("navigating again did not reveal collapsed advanced destination")
 	}
 	n.Navigate(vaulticPageSettings)
+	if n.advancedCurrent.Visible() {
+		t.Fatal("advanced selection marker remained on Settings")
+	}
 	n.Navigate(vaulticPageBackup)
 	if n.Pages.Objects[0] != original || original.Text != "unfinished configuration" ||
 		n.buttons[vaulticPageBackup].Importance != widget.HighImportance ||

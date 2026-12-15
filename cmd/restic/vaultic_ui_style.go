@@ -198,6 +198,9 @@ func vaulticListLabel() fyne.CanvasObject {
 }
 
 func vaulticSetButtonEnabled(button *widget.Button, enabled bool) {
+	if button.Disabled() == !enabled {
+		return
+	}
 	if enabled {
 		button.Enable()
 	} else {
