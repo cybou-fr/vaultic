@@ -1,13 +1,13 @@
 package main
 
 import (
-	"strings"
 	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -110,7 +110,6 @@ func TestVaulticFileVersionsCancellationAndLimit(t *testing.T) {
 		t.Fatal("empty query performed a lookup")
 	}
 }
-
 
 func TestVaulticDirectVersionRestoreRequiresExactRegularFile(t *testing.T) {
 	v := vaulticFileVersion{

@@ -57,7 +57,6 @@ func TestVaulticActivityAdviceDoesNotInventFailureCause(t *testing.T) {
 	}
 }
 
-
 // A new operation must not replace the record the user is inspecting.
 func TestVaulticActivityRefreshPreservesSelectedRecordByID(t *testing.T) {
 	test.NewTempApp(t)

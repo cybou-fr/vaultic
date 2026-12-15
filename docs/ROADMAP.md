@@ -102,3 +102,7 @@ The Overview guide and explicit review/return navigation are in main. See [UX ac
 ## Native visual acceptance — immediate priority
 
 Overview hierarchy and input contrast refined in source. Follow [native UX review](NATIVE_UX_REVIEW.md) for build, screenshot and usability evidence. Further feature and light-theme work is deferred until the current native baseline is accepted.
+
+## Experience 2.0 — 15 December 2026
+
+First source increment: reusable compact protection cards, stable Activity selection, simplified repository cards and direct historical-file restoration. See [Experience 2.0](EXPERIENCE_2_0.md) for precise acceptance, limits and remaining scope. Native validation of this increment is pending.

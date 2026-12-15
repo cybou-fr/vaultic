@@ -608,3 +608,8 @@ The next action is the concrete native sprint in
 [NATIVE_UX_REVIEW.md](NATIVE_UX_REVIEW.md), not more speculative interface
 changes. Complete native build/repair first and use actual screenshot
 evidence. No release until native safety/quality gates pass.
+
+## Experience 2.0 — 15 December 2026
+
+First source increment: reusable compact protection cards, stable Activity selection, simplified repository cards and direct historical-file restoration. See [Experience 2.0](EXPERIENCE_2_0.md) for precise acceptance, limits and remaining scope. Native validation of this increment is pending.
+Prioritize the new acceptance matrix and actual screenshots before adding the next UI changes.

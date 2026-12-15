@@ -130,3 +130,15 @@ Exact committed pure logic and test blobs matched; gofmt clean for these two fil
 | Actual native window and screenshot acceptance | BLOCKED: no compatible Go toolchain/checkout in remote environment |
 
 See NATIVE_UX_REVIEW.md for local acceptance matrix.
+
+## Experience 2.0 — first source increment
+
+| Scenario | Evidence |
+| --- | --- |
+| Exact regular-file version selection | PASS, isolated Go race test with model stubs (one valid and four invalid cases) |
+| Compact card disclosure and identity across refresh | Package test added, not run |
+| Activity selection after newer record insertion | Package test added, not run |
+| Repository actions and full safe location | Package test added, not run |
+| Direct file restore, cancellation, confirmation and min-size UI | Native acceptance pending |
+
+Prior Windows pass predates these changes. See EXPERIENCE_2_0.md.
