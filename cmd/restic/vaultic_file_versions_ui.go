@@ -108,7 +108,7 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 	groupDetails.Selectable = true
 	versionHint := vaulticMutedLabel(vaulticT("Choisissez une version à restaurer."))
 	fileHint := vaulticMutedLabel(vaulticT("Sélectionnez un fichier pour afficher ses versions."))
-	var filesPanel, versionsPanel fyne.CanvasObject
+	var filesPanel, versionsPanel, actionsPanel fyne.CanvasObject
 	details := vaulticWrappedLabel("")
 	details.Wrapping = fyne.TextWrapBreak
 	details.Selectable = true
@@ -319,6 +319,7 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 			}
 			setVisible(filesPanel, searched && len(grouped) > 0)
 			setVisible(versionsPanel, len(versionIndices) > 0)
+			setVisible(actionsPanel, len(versionIndices) > 0)
 			setVisible(fileHint, len(versionIndices) == 0)
 			setVisible(versionHint, selected < 0)
 			c.RecoveryStudio.Refresh()
@@ -541,11 +542,15 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 	header := container.NewVBox(vaulticHeading(vaulticT("Retrouver un fichier"), 19),
 		container.NewBorder(nil, nil, nil, search, query),
 		scope, vaulticActions(previous, next, cancel, back))
-	filesPanel = vaulticSurface(container.NewVBox(vaulticHeading(vaulticT("Fichiers trouvés"), 16),
-		fileHint, vaulticListViewport(files)))
-	versionsPanel = vaulticSurface(container.NewVBox(vaulticHeading(vaulticT("Versions de fichiers"), 16),
-		groupDetails, versionHint, vaulticListViewport(list), selection, vaulticActions(restore, open, verify)))
-	c.RecoveryStudio.Objects = []fyne.CanvasObject{vaulticSurface(header), filesPanel, versionsPanel}
+	// Keep the same list widgets at every width, including selected rows
+	// and scroll positions. The action area is always below both lists.
+	filesPanel = vaulticSurface(container.NewBorder(
+		container.NewVBox(vaulticHeading(vaulticT("Fichiers trouvés"), 16), fileHint), nil, nil, nil, vaulticListViewport(files)))
+	versionsPanel = vaulticSurface(container.NewBorder(
+		container.NewVBox(vaulticHeading(vaulticT("Versions de fichiers"), 16), groupDetails), nil, nil, nil, vaulticListViewport(list)))
+	actionsPanel = vaulticSurface(container.NewVBox(versionHint, selection, vaulticActions(restore, open, verify)))
+	panes := container.New(vaulticRecoveryPaneLayout{}, filesPanel, versionsPanel)
+	c.RecoveryStudio.Objects = []fyne.CanvasObject{vaulticSurface(header), panes, actionsPanel}
 	query.SetText(term)
 	if len(grouped) == 1 {
 		files.Select(0)
