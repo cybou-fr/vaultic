@@ -56,3 +56,33 @@ func TestVaulticActivityAdviceDoesNotInventFailureCause(t *testing.T) {
 		t.Fatal("success must not show failure advice")
 	}
 }
+
+
+// A new operation must not replace the record the user is inspecting.
+func TestVaulticActivityRefreshPreservesSelectedRecordByID(t *testing.T) {
+	test.NewTempApp(t)
+	h := newVaulticHistoryStore(filepath.Join(t.TempDir(), "history.json"))
+	old := vaulticRunRecord{ID: "older", Profile: "Documents", Trigger: vaulticTriggerManual, Status: vaulticStatusFailure, Started: time.Now().Add(-time.Hour)}
+	if err := h.Append(old); err != nil {
+		t.Fatal(err)
+	}
+	c := newVaulticActivityController(h)
+	c.search.SetText("documents")
+	c.list.Select(0)
+	if c.selectedID != old.ID {
+		t.Fatal("initial selection missing")
+	}
+	newer := old
+	newer.ID, newer.Started = "newer", time.Now()
+	if err := h.Append(newer); err != nil {
+		t.Fatal(err)
+	}
+	c.Refresh()
+	if c.selectedID != old.ID || c.visible[0].ID != newer.ID || len(c.detail.Objects) <= 1 {
+		t.Fatal("insertion displaced the selected record")
+	}
+	c.search.SetText("missing")
+	if c.selectedID != "" || len(c.visible) != 0 {
+		t.Fatal("filter kept stale selection")
+	}
+}

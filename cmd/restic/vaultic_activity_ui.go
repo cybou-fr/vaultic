@@ -53,6 +53,7 @@ type vaulticActivityController struct {
 	records             []vaulticRunRecord
 	visible             []vaulticRunRecord
 	statuses            map[string]string
+	selectedID          string
 }
 
 func newVaulticActivityController(history *vaulticHistoryStore) *vaulticActivityController {
@@ -89,6 +90,7 @@ func newVaulticActivityController(history *vaulticHistoryStore) *vaulticActivity
 			return
 		}
 		r := c.visible[id]
+		c.selectedID = r.ID
 		c.detail.Objects = []fyne.CanvasObject{vaulticHistoryRow(r, time.Local)}
 		if r.Trigger != vaulticTriggerVerification {
 			c.detail.Add(vaulticWrappedLabel(vaulticT("Profil") + " : " + r.Profile))
@@ -159,6 +161,7 @@ func vaulticActivityAdvice(r vaulticRunRecord) string {
 }
 
 func (c *vaulticActivityController) clearDetail() {
+	c.selectedID = ""
 	c.detail.Objects = []fyne.CanvasObject{vaulticWrappedLabel(vaulticT("Sélectionnez une opération pour consulter son résultat."))}
 	c.detail.Refresh()
 	c.details.ScrollToTop()
@@ -196,6 +199,17 @@ func (c *vaulticActivityController) Refresh() {
 	if reflect.DeepEqual(records, c.records) && c.count.Text != "" {
 		return
 	}
+	selectedID := c.selectedID
 	c.records = records
 	c.applyFilter()
+	// The row index can change when a job completes or another operation is
+	// inserted. Restore selection by record ID, never by its previous index.
+	if selectedID != "" {
+		for i, record := range c.visible {
+			if record.ID == selectedID {
+				c.list.Select(i)
+				break
+			}
+		}
+	}
 }
