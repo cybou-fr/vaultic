@@ -12,7 +12,7 @@ import (
 // widgets for the same profile to preserve expanded details and keyboard focus.
 type vaulticProtectionCardData struct {
 	key, name, target, last, next, sample, details, warning string
-	state vaulticProtectionState
+	state                                                   vaulticProtectionState
 }
 
 func vaulticProtectionCardKey(id, name string) string {
@@ -23,11 +23,11 @@ func vaulticProtectionCardKey(id, name string) string {
 }
 
 type vaulticProtectionCard struct {
-	content fyne.CanvasObject
-	data vaulticProtectionCardData
+	content                                 fyne.CanvasObject
+	data                                    vaulticProtectionCardData
 	title, status, summary, warning, detail *widget.Label
-	disclosure *widget.Accordion
-	open *widget.Button
+	disclosure                              *widget.Accordion
+	open                                    *widget.Button
 }
 
 func newVaulticProtectionCard(open func(string)) *vaulticProtectionCard {
@@ -43,13 +43,16 @@ func newVaulticProtectionCard(open func(string)) *vaulticProtectionCard {
 	c.open = widget.NewButton(vaulticT("Ouvrir le profil"), func() { open(c.data.name) })
 	c.open.Importance = widget.LowImportance
 	c.disclosure = widget.NewAccordion(widget.NewAccordionItem(vaulticT("Détails techniques"), c.detail))
-	c.content = vaulticSurfaceRaised(container.NewVBox(c.title, c.status, c.summary, c.warning,
-		vaulticActions(c.open), c.disclosure))
+	c.content = vaulticSurfaceRaised(container.NewVBox(
+		container.NewBorder(nil, nil, nil, c.open, c.title),
+		c.status, c.summary, c.warning, c.disclosure,
+	))
 	return c
 }
 
-func (c *vaulticProtectionCard) Refresh(d vaulticProtectionCardData, busy bool) {
-	if c.data != d {
+func (c *vaulticProtectionCard) Refresh(d vaulticProtectionCardData, busy bool) bool {
+	changed := c.data != d
+	if changed {
 		c.data = d
 		c.title.SetText(d.name)
 		vaulticApplyProtectionStatus(c.status, d.state)
@@ -62,14 +65,18 @@ func (c *vaulticProtectionCard) Refresh(d vaulticProtectionCardData, busy bool) 
 			c.warning.Show()
 		}
 	}
-	vaulticSetButtonEnabled(c.open, !busy)
+	if c.open.Disabled() != busy {
+		vaulticSetButtonEnabled(c.open, !busy)
+		changed = true
+	}
+	return changed
 }
 
 type vaulticProtectionCards struct {
 	content *fyne.Container
-	open func(string)
-	cards map[string]*vaulticProtectionCard
-	order []string
+	open    func(string)
+	cards   map[string]*vaulticProtectionCard
+	order   []string
 }
 
 func newVaulticProtectionCards(content *fyne.Container, open func(string)) *vaulticProtectionCards {
@@ -80,18 +87,22 @@ func (c *vaulticProtectionCards) Refresh(rows []vaulticProtectionCardData, busy 
 	next := make(map[string]*vaulticProtectionCard, len(rows))
 	order := make([]string, 0, len(rows))
 	objects := make([]fyne.CanvasObject, 0, len(rows))
+	changed := false
 	for _, data := range rows {
 		card := c.cards[data.key]
 		if card == nil {
 			card = newVaulticProtectionCard(c.open)
 		}
-		card.Refresh(data, busy)
+		changed = card.Refresh(data, busy) || changed
 		next[data.key] = card
 		order = append(order, data.key)
 		objects = append(objects, card.content)
 	}
 	if !slices.Equal(c.order, order) {
 		c.content.Objects = objects
+		changed = true
+	}
+	if changed {
 		c.content.Refresh()
 	}
 	c.cards, c.order = next, order

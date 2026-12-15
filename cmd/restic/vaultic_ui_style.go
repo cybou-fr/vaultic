@@ -150,6 +150,14 @@ func vaulticStatCard(title string, value fyne.CanvasObject) fyne.CanvasObject {
 	return vaulticSurface(container.NewVBox(caption, value))
 }
 
+// Secondary text must wrap like body text rather than forcing the window
+// wider through an unwrapped canvas.Text.
+func vaulticMutedLabel(text string) *widget.Label {
+	label := vaulticWrappedLabel(text)
+	label.Importance = widget.LowImportance
+	return label
+}
+
 func vaulticWrappedLabel(text string) *widget.Label {
 	label := widget.NewLabel(text)
 	label.Wrapping = fyne.TextWrapWord

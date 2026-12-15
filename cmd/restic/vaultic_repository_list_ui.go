@@ -21,21 +21,27 @@ func vaulticRepositoryRow(depot vaulticDepot, active bool, h vaulticRepositoryHo
 		scheme = info.Scheme
 	}
 	icon := widget.NewIcon(vaulticBackendIcon(scheme, active))
-	name := vaulticHeading(depot.Name, 16)
-	provider := vaulticCaption(vaulticProviderName(depot.Location))
-	head := container.NewHBox(container.NewGridWrap(fyne.NewSize(28, 28), icon), name)
+	name := vaulticWrappedLabel(depot.Name)
+	name.TextStyle = fyne.TextStyle{Bold: true}
+	provider := vaulticMutedLabel(vaulticProviderName(depot.Location))
+	var badge fyne.CanvasObject
 	if active {
-		badge := canvas.NewText(vaulticT("ACTIF"), vaulticAccent)
-		badge.TextSize, badge.TextStyle = 11, fyne.TextStyle{Bold: true}
-		head.Add(badge)
+		mark := canvas.NewText(vaulticT("ACTIF"), vaulticAccent)
+		mark.TextSize, mark.TextStyle = 11, fyne.TextStyle{Bold: true}
+		badge = mark
 	}
-	location := widget.NewLabel(vaulticSafeLocation(depot.Location))
-	location.Truncation = fyne.TextTruncateEllipsis
+	head := container.NewBorder(nil, nil, container.NewGridWrap(fyne.NewSize(28, 28), icon), badge, name)
+	location := vaulticMutedLabel(vaulticSafeLocation(depot.Location))
+	location.Wrapping = fyne.TextWrapBreak
+	location.Selectable = true
 	verification := vaulticT("Dernière vérification : ") + vaulticVerificationSummary(depot)
 	if !vaulticValidResticID(depot.ResticID) {
 		verification = vaulticT("Identité du dépôt à confirmer avec son mot de passe.")
 	}
-	verified := vaulticCaption(verification)
+	verified := vaulticMutedLabel(verification)
+	if !vaulticValidResticID(depot.ResticID) {
+		verified.Importance = widget.WarningImportance
+	}
 
 	connect := widget.NewButtonWithIcon(vaulticT("Se connecter"), theme.LoginIcon(), func() { h.Connect(depot) })
 	if !active {
@@ -48,6 +54,7 @@ func vaulticRepositoryRow(depot vaulticDepot, active bool, h vaulticRepositoryHo
 	forget := widget.NewButtonWithIcon(vaulticT("Oublier"), theme.DeleteIcon(), func() { h.Forget(depot) })
 	forget.Importance = widget.LowImportance
 
-	body := container.NewVBox(head, provider, location, verified, container.NewGridWrap(fyne.NewSize(112, 38), connect, edit, test, forget))
+	options := widget.NewAccordion(widget.NewAccordionItem(vaulticT("Options avancées"), vaulticActions(edit, forget)))
+	body := container.NewVBox(head, provider, location, verified, vaulticActions(connect, test), options)
 	return vaulticSurfaceRaised(body), []*widget.Button{connect, edit, test, forget}
 }
