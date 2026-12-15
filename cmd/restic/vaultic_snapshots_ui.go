@@ -65,6 +65,7 @@ type vaulticSnapshotsController struct {
 	FindFile               *widget.Button
 	RecoveryStudio         *fyne.Container
 	SnapshotBrowser        *fyne.Container
+	RestorePage            *container.Scroll
 	closeStudio            func()
 	refreshStudio          func(bool)
 	Refresh, Explorer      *widget.Button
