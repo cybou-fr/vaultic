@@ -3,6 +3,8 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"La recherche n'a pas abouti. Les résultats précédents sont conservés.": "The search did not complete. Previous results are retained.",
+	"La recherche n'a pas abouti. Réessayez.": "The search did not complete. Try again.",
 	"Section actuelle : ": "Current section: ",
 	"%d profil(s) : %d avec succès de sauvegarde enregistré, %d en cours, %d à examiner.": "%d profile(s): %d with recorded backup success, %d running, %d to review.",
 	"Outils avancés": "Advanced tools",

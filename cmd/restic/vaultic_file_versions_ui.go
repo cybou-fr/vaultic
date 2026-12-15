@@ -87,6 +87,7 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 	back := widget.NewButton(vaulticT("Voir les instantanés"), nil)
 	externalBusy := false
 	searched := term != ""
+	searchIncomplete := false
 	previous := widget.NewButton(vaulticT("Plus récents"), nil)
 	next := widget.NewButton(vaulticT("Plus anciens"), nil)
 	var earlierPages []int
@@ -264,6 +265,13 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		if searched && strings.TrimSpace(query.Text) != term {
 			message += "\n" + vaulticT("La recherche a changé. Lancez une nouvelle recherche pour utiliser les résultats.")
 		}
+		if searchIncomplete {
+			if searched {
+				message += "\n" + vaulticT("La recherche n'a pas abouti. Les résultats précédents sont conservés.")
+			} else {
+				message += "\n" + vaulticT("La recherche n'a pas abouti. Réessayez.")
+			}
+		}
 		if restoring {
 			message = vaulticT("Restauration en cours…")
 		} else if pending {
@@ -429,7 +437,8 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 			dialog.ShowInformation(vaulticT("Dépôt modifié"), vaulticT("Actualisez la liste des instantanés."), w)
 			return
 		}
-		pending = true
+		pending, searchIncomplete = true, false
+		completed := false
 		refresh()
 		var loaded vaulticVersionSearchResult
 		var newOrder []vaulticSnapshot
@@ -455,9 +464,11 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 			}
 			term, ordered, earlierPages, searched = newTerm, newOrder, nil, true
 			resetResults(loaded)
+			completed = true
 			return nil
 		}, func() {
 			pending = false
+			searchIncomplete = !completed
 			if !closed {
 				refresh()
 			}
@@ -482,7 +493,8 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		} else if start >= result.Total {
 			return
 		}
-		pending = true
+		pending, searchIncomplete = true, false
+		completed := false
 		refresh()
 		var loaded vaulticVersionSearchResult
 		c.hooks.RunVersionPage(w, func(ctx context.Context, g global.Options) error {
@@ -508,9 +520,11 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 				earlierPages = earlierPages[:len(earlierPages)-1]
 			}
 			resetResults(loaded)
+			completed = true
 			return nil
 		}, func() {
 			pending = false
+			searchIncomplete = !completed
 			if !closed {
 				refresh()
 			}

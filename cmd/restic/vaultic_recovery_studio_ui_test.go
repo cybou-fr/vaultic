@@ -95,8 +95,17 @@ func TestVaulticRecoveryStudioKeepsSearchAndVersionSelectionInMainPage(t *testin
 	if !restore.Disabled() || runs != 0 {
 		t.Fatal("editing the query must not silently search or restore stale results")
 	}
+	// The fake runner ends without invoking the success callback. Retain
+	// previous results, but clearly identify the incomplete search.
+	query.OnSubmitted(query.Text)
+	if runs != 1 || !restore.Disabled() {
+		t.Fatal("incomplete search incorrectly enabled stale results")
+	}
 	var texts []string
 	textsOf(c.RecoveryStudio, &texts)
+	if !strings.Contains(strings.Join(texts, "\n"), "The search did not complete. Previous results are retained.") {
+		t.Fatal("missing inline incomplete-search feedback")
+	}
 	assertNoFrench(t, "Recovery Studio", texts)
 	nativeID = strings.Repeat("e", 64)
 	c.UpdateState(false)
