@@ -3,6 +3,7 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Outils avancés": "Advanced tools",
 	"Apparence": "Appearance",
 	"Clair": "Light",
 	"Sombre": "Dark",

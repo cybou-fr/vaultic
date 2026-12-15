@@ -282,53 +282,74 @@ type vaulticNavigation struct {
 	menu    *container.Scroll
 	Pages   *fyne.Container // stack showing the current page
 	pages   []fyne.CanvasObject
-	buttons []*widget.Button
+	buttons  []*widget.Button
+	advanced *widget.Accordion
+	current  int
 }
 
 // Rebuilt by vaulticLocalizeTables.
 var vaulticNavLabels = []string{vaulticL("Vue d'ensemble"), vaulticL("Sauvegarde"), vaulticL("Restaurer"), vaulticL("Stockage"), vaulticL("Intégrité"), vaulticL("Activité"), vaulticL("Dépôts"), vaulticL("Paramètres")}
 
 func vaulticNewNavigation(pages []fyne.CanvasObject) *vaulticNavigation {
-	n := &vaulticNavigation{pages: pages, Pages: container.NewStack(pages[0])}
+	n := &vaulticNavigation{pages: pages, Pages: container.NewStack(pages[0]), current: -1}
 	icons := []fyne.Resource{theme.HomeIcon(), theme.MediaPlayIcon(), theme.HistoryIcon(), theme.StorageIcon(), theme.ConfirmIcon(), theme.ListIcon(), theme.StorageIcon(), theme.SettingsIcon()}
-	items := make([]fyne.CanvasObject, 0, len(vaulticNavLabels)+2)
 	n.buttons = make([]*widget.Button, len(vaulticNavLabels))
-	order := []int{vaulticPageOverview, vaulticPageBackup, vaulticPageSnapshots, vaulticPageRepositories, vaulticPageActivity, vaulticPageIntegrity, vaulticPageStorage, vaulticPageSettings}
-	for _, i := range order {
-		if i == vaulticPageIntegrity {
-			items = append(items, widget.NewSeparator(), vaulticWrappedLabel(vaulticT("Options avancées")))
-		}
+	for i := range vaulticNavLabels {
 		index := i
 		button := widget.NewButtonWithIcon(vaulticNavLabels[i], icons[i], func() { n.Navigate(index) })
 		button.Alignment = widget.ButtonAlignLeading
 		button.Importance = widget.LowImportance
 		n.buttons[i] = button
-		items = append(items, button)
 	}
-	brand := container.NewHBox(container.NewGridWrap(fyne.NewSize(40, 40), widget.NewIcon(vaulticAppIcon())), container.NewCenter(vaulticHeading(vaulticT("Vaultic"), 24)))
+	// Keep everyday destinations visible. Advanced tools remain available
+	// without competing with backup and restore, and Settings is independent.
+	tools := container.New(layout.NewCustomPaddedVBoxLayout(4),
+		n.buttons[vaulticPageIntegrity], n.buttons[vaulticPageStorage])
+	n.advanced = widget.NewAccordion(widget.NewAccordionItem(vaulticT("Outils avancés"), tools))
+	items := []fyne.CanvasObject{
+		n.buttons[vaulticPageOverview], n.buttons[vaulticPageBackup],
+		n.buttons[vaulticPageSnapshots], n.buttons[vaulticPageRepositories],
+		n.buttons[vaulticPageActivity], widget.NewSeparator(), n.advanced,
+		widget.NewSeparator(), n.buttons[vaulticPageSettings],
+	}
+	brand := container.NewHBox(container.NewGridWrap(fyne.NewSize(36, 36), widget.NewIcon(vaulticAppIcon())), container.NewCenter(vaulticHeading(vaulticT("Vaultic"), 24)))
 	n.menu = container.NewVScroll(container.New(layout.NewCustomPaddedVBoxLayout(4), items...))
 	n.Sidebar = container.NewStack(canvas.NewRectangle(vaulticSidebar), container.NewPadded(container.NewBorder(
-		container.NewVBox(brand, widget.NewSeparator()), nil,
-		nil, nil,
-		n.menu,
+		container.NewVBox(brand, widget.NewSeparator()), nil, nil, nil, n.menu,
 	)))
+	n.Navigate(vaulticPageOverview)
 	return n
 }
 
-// Navigate shows the page at index and highlights its sidebar button.
+// Navigate preserves existing page objects, scroll offsets and edited values.
+// Reveal an advanced destination when opened by a contextual action.
 func (n *vaulticNavigation) Navigate(index int) {
-	if index < 0 || index >= len(n.pages) {
+	if index < 0 || index >= len(n.pages) || index >= len(n.buttons) {
 		return
 	}
-	n.Pages.Objects = []fyne.CanvasObject{n.pages[index]}
-	n.Pages.Refresh()
-	for i, b := range n.buttons {
-		if i == index {
-			b.Importance = widget.HighImportance
-		} else {
-			b.Importance = widget.LowImportance
+	if index == vaulticPageIntegrity || index == vaulticPageStorage {
+		n.advanced.Items[0].Title = vaulticT("Outils avancés") + " · " + vaulticNavLabels[index]
+		if !n.advanced.Items[0].Open {
+			n.advanced.Open(0)
 		}
-		b.Refresh()
+	} else {
+		n.advanced.Items[0].Title = vaulticT("Outils avancés")
+	}
+	n.advanced.Refresh()
+	if n.current != index {
+		n.Pages.Objects = []fyne.CanvasObject{n.pages[index]}
+		n.Pages.Refresh()
+		for i, b := range n.buttons {
+			importance := widget.LowImportance
+			if i == index {
+				importance = widget.HighImportance
+			}
+			if b.Importance != importance {
+				b.Importance = importance
+				b.Refresh()
+			}
+		}
+		n.current = index
 	}
 	if n.menu.Size().Height > 0 && fyne.CurrentApp().Driver().CanvasForObject(n.menu) != nil {
 		vaulticScrollIntoView(n.menu, n.buttons[index])
