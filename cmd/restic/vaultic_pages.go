@@ -37,6 +37,7 @@ type vaulticOverviewParts struct {
 	FirstGuide                 *vaulticFirstBackupGuide
 	Protection                 fyne.CanvasObject
 	ProtectionWarning          fyne.CanvasObject
+	ProtectionSummary          fyne.CanvasObject
 	StartBackup, Setup         *widget.Button
 	ViewSnapshots, ViewStorage *widget.Button
 }
@@ -57,7 +58,7 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 			vaulticStatCard(vaulticT("DERNIÈRE SAUVEGARDE RÉUSSIE"), p.RecentRun),
 		),
 	)
-	nextBody := container.NewVBox(p.FirstGuide.title, p.NextStep, vaulticActions(p.StartBackup, p.ViewSnapshots), p.FirstGuide.Content)
+	nextBody := container.NewVBox(p.FirstGuide.title, p.NextStep, vaulticActions(p.StartBackup, p.ViewSnapshots, p.Setup), p.FirstGuide.Content)
 	nextStep := vaulticSurface(nextBody)
 	content := container.NewVBox(
 		vaulticHeading(vaulticT("Vue d’ensemble"), 26),
@@ -69,9 +70,14 @@ func vaulticOverviewPage(p vaulticOverviewParts) *container.Scroll {
 	if p.Protection != nil {
 		scope := vaulticWrappedLabel(vaulticT("Les résultats concernent les identifiants actuels. Un test de restauration ne vérifie qu'un fichier, à une date donnée, et ne garantit ni la présence actuelle de l'instantané ni une restauration complète."))
 		scope.Importance = widget.LowImportance
-		content.Add(container.NewVBox(container.NewPadded(vaulticHeading(vaulticT("Protection par profil"), 19)), p.Protection, scope))
+		protection := container.NewVBox(vaulticHeading(vaulticT("Protection par profil"), 19))
+		if p.ProtectionSummary != nil {
+			protection.Add(p.ProtectionSummary)
+		}
+		protection.Add(p.Protection)
+		protection.Add(scope)
+		content.Add(protection)
 	}
-	content.Add(p.Setup)
 	// Technical counts describe loaded metadata, not protection. Keep them
 	// available without pushing the actionable profile cards below the fold.
 	content.Add(widget.NewAccordion(widget.NewAccordionItem(vaulticT("Détails techniques"), container.NewVBox(
@@ -156,8 +162,8 @@ func vaulticBackupPage(p vaulticBackupParts, automationContent fyne.CanvasObject
 	launchActions.Add(p.BackupNow)
 	launchActions.Add(p.LastReport)
 	profileOptions := widget.NewAccordion(widget.NewAccordionItem(vaulticT("Options avancées"), container.NewVBox(
-		container.NewGridWithColumns(2, p.DuplicateProfile, p.DeleteProfile),
-		container.NewGridWithColumns(2, p.Exclusions, p.PreviewExclusions),
+		vaulticActions(p.DuplicateProfile, p.DeleteProfile),
+		vaulticActions(p.Exclusions, p.PreviewExclusions),
 	)))
 	launchScroll := container.NewVScroll(container.NewPadded(container.NewBorder(
 		nil, container.NewVBox(p.ExclusionSummary, profileOptions, vaulticSurface(launchActions)),

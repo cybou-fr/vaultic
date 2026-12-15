@@ -442,6 +442,7 @@ func vaulticMain(startHidden bool) {
 	startBackup := widget.NewButtonWithIcon(vaulticT("Préparer une sauvegarde"), theme.MediaPlayIcon(), nil)
 	startBackup.Importance = widget.HighImportance
 	setupButton := widget.NewButtonWithIcon(vaulticT("Configurer le dépôt"), theme.SettingsIcon(), nil)
+	setupButton.Importance = widget.LowImportance
 	overviewHint := vaulticWrappedLabel("")
 	firstGuide := newVaulticFirstBackupGuide()
 	firstFromSources := widget.NewButton(vaulticT("Continuer la préparation"), nil)
@@ -453,6 +454,7 @@ func vaulticMain(startHidden bool) {
 	overviewRepository := vaulticWrappedLabel("")
 	var updateRepositoryPage func(bool)
 	protectionRows := container.NewVBox()
+	protectionSummary := vaulticMutedLabel("")
 	protectionWarning := vaulticWrappedLabel("")
 	protectionWarning.Importance = widget.WarningImportance
 	protectionWarning.Hide()
@@ -475,6 +477,7 @@ func vaulticMain(startHidden bool) {
 			protectionWarning.Hide()
 		}
 		rows := make([]vaulticProtectionCardData, 0, len(saved.Profiles))
+		var counts vaulticProtectionCounts
 		activeRun, running := backup.Coord.Active()
 		for _, profile := range saved.Profiles {
 			h.Profile = func() vaulticBackupProfile { return profile }
@@ -495,6 +498,7 @@ func vaulticMain(startHidden bool) {
 				Waiting: backup.Coord.Overdue(vaulticProfileKey(profile.ID, profile.Name)), Stale: stale,
 				PersistenceProblem: problem != "", Latest: vaulticLatestBackupStatus(records), HasRecordedBackup: hasLast,
 			})
+			counts.add(state)
 			targetLabel := vaulticT("Dépôt actif")
 			if profile.Schedule != nil {
 				targetLabel = vaulticT("Dépôt de destination")
@@ -520,6 +524,10 @@ func vaulticMain(startHidden bool) {
 					"\n" + vaulticT("Fréquence") + " : " + sum.Schedule,
 				warning: warning,
 			})
+		}
+		summary := fmt.Sprintf(vaulticT("%d profil(s) : %d avec succès de sauvegarde enregistré, %d en cours, %d à examiner."), counts.Total, counts.Recorded, counts.Running, counts.Review)
+		if protectionSummary.Text != summary {
+			protectionSummary.SetText(summary)
 		}
 		protectionCards.Refresh(rows, busy.Load())
 	}
@@ -646,7 +654,7 @@ func vaulticMain(startHidden bool) {
 		SourceCount: profiles.CountValue, SnapshotCount: snapshots.CountValue, Repository: overviewRepository,
 		RecentRun: recentRunValue, RecentSnapshot: snapshots.RecentValue,
 		StartBackup: startBackup, Setup: setupButton, ViewSnapshots: viewSnapshots, ViewStorage: viewStorage,
-		NextStep: overviewHint, FirstGuide: firstGuide, Protection: protectionRows, ProtectionWarning: protectionWarning,
+		NextStep: overviewHint, FirstGuide: firstGuide, Protection: protectionRows, ProtectionWarning: protectionWarning, ProtectionSummary: protectionSummary,
 	})
 	repositoriesPage := vaulticRepositoriesPage(vaulticRepositoriesParts{
 		SavedList: repos.ListBox, ActiveRepository: repos.Value, Password: repos.Password,
