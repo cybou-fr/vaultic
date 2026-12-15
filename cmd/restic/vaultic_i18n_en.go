@@ -3,6 +3,10 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Choisissez une version à restaurer.": "Choose a version to restore.",
+	"Sélectionnez un fichier pour afficher ses versions.": "Select a file to see its versions.",
+	"Recherche : %s": "Search: %s",
+	"%d fichier(s) · %d version(s) dans ce lot": "%d file(s) · %d version(s) in this batch",
 	"Voir les instantanés": "View snapshots",
 	"%d version(s)": "%d version(s)",
 	"Saisissez un nom ou un chemin pour retrouver un fichier sauvegardé.": "Enter a name or path to find a backed-up file.",

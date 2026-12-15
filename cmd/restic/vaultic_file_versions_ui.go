@@ -89,16 +89,26 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 	searched := term != ""
 	previous := widget.NewButton(vaulticT("Plus récents"), nil)
 	next := widget.NewButton(vaulticT("Plus anciens"), nil)
-	cancel := widget.NewButton(vaulticT("Annuler"), c.hooks.CancelVersionPage)
-	cancel.Hide()
 	var earlierPages []int
 	pending := false
 	restoring := false
 	closed := false
+	cancel := widget.NewButton(vaulticT("Annuler"), func() {
+		if pending && !closed && c.hooks.CancelVersionPage != nil {
+			c.hooks.CancelVersionPage()
+		}
+	})
+	cancel.Hide()
 
 	selected := -1
 	grouped := vaulticGroupFileVersions(result.Versions)
 	var versionIndices []int
+	groupDetails := vaulticWrappedLabel("")
+	groupDetails.Wrapping = fyne.TextWrapBreak
+	groupDetails.Selectable = true
+	versionHint := vaulticMutedLabel(vaulticT("Choisissez une version à restaurer."))
+	fileHint := vaulticMutedLabel(vaulticT("Sélectionnez un fichier pour afficher ses versions."))
+	var filesPanel, versionsPanel fyne.CanvasObject
 	details := vaulticWrappedLabel("")
 	details.Selectable = true
 	selection := container.NewVScroll(details)
@@ -135,12 +145,34 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		vaulticSetTimelineLabels(obj, path.Base(group.Path), host+" · "+group.Path+" · "+fmt.Sprintf(vaulticT("%d version(s)"), len(group.Indices)))
 	})
 	var refresh func()
-	files.OnSelected = func(id widget.ListItemID) {
+	clearVersion := func() {
 		list.UnselectAll()
+		selected = -1
+		details.SetText("")
+		selection.Hide()
+		restore.Disable()
+		open.Disable()
+		verify.Disable()
+	}
+	clearGroup := func() {
+		clearVersion()
+		versionIndices = nil
+		groupDetails.SetText("")
+		list.Refresh()
+	}
+	files.OnSelected = func(id widget.ListItemID) {
+		clearVersion()
 		if id >= 0 && id < len(grouped) {
-			versionIndices = grouped[id].Indices
+			group := grouped[id]
+			versionIndices = group.Indices
+			host := group.Host
+			if host == "" {
+				host = vaulticT("Machine non renseignée")
+			}
+			groupDetails.SetText(group.Path + "\n" + host)
 		} else {
 			versionIndices = nil
+			groupDetails.SetText("")
 		}
 		list.Refresh()
 		list.ScrollToTop()
@@ -149,9 +181,10 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		}
 	}
 	files.OnUnselected = func(widget.ListItemID) {
-		list.UnselectAll()
-		versionIndices = nil
-		list.Refresh()
+		clearGroup()
+		if refresh != nil {
+			refresh()
+		}
 	}
 	list.OnSelected = func(id widget.ListItemID) {
 		if id < 0 || id >= len(versionIndices) {
@@ -176,7 +209,7 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		verify.Disable()
 	}
 	open.OnTapped = func() {
-		if selected < 0 || selected >= len(result.Versions) {
+		if closed || selected < 0 || selected >= len(result.Versions) {
 			return
 		}
 		if pending || externalBusy || strings.TrimSpace(query.Text) != term || !c.versionRepositoryMatches(repository, binding) {
@@ -198,11 +231,14 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		}, v.Node.Path)
 	}
 	verify.OnTapped = func() {
-		if !pending && !externalBusy && strings.TrimSpace(query.Text) == term && selected >= 0 && selected < len(result.Versions) {
+		if !closed && !pending && !externalBusy && strings.TrimSpace(query.Text) == term && selected >= 0 && selected < len(result.Versions) {
 			c.confirmSampleRestore(w, repository, binding, result.Versions[selected])
 		}
 	}
 	refresh = func() {
+		if closed {
+			return
+		}
 		from := 0
 		if result.Scanned > 0 {
 			from = result.Start + 1
@@ -216,6 +252,10 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 			message += "\n" + vaulticT("Certains résultats de ce lot sont masqués. Précisez le nom ou le chemin.")
 		} else if len(result.Versions) == 0 {
 			message += "\n" + vaulticT("Aucun fichier trouvé dans les instantanés parcourus.")
+		}
+		if searched {
+			message = fmt.Sprintf(vaulticT("Recherche : %s"), term) + "\n" + message + "\n" +
+				fmt.Sprintf(vaulticT("%d fichier(s) · %d version(s) dans ce lot"), len(grouped), len(result.Versions))
 		}
 		if searched && strings.TrimSpace(query.Text) != term {
 			message += "\n" + vaulticT("La recherche a changé. Lancez une nouvelle recherche pour utiliser les résultats.")
@@ -246,10 +286,33 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		vaulticSetButtonEnabled(restore, hasSelection && c.hooks.RunVersionRestore != nil && vaulticCanRestoreVersion(result.Versions[selected]))
 		vaulticSetButtonEnabled(open, hasSelection)
 		vaulticSetButtonEnabled(verify, hasSelection && c.hooks.History != nil &&
+			vaulticCanRestoreVersion(result.Versions[selected]) &&
 			result.Versions[selected].Node.Size != nil && *result.Versions[selected].Node.Size <= vaulticSampleMaxBytes)
+		// Avoid empty lists and dead actions before the user has searched or
+		// chosen a file. Show the complete selected path above the versions.
+		if filesPanel != nil && versionsPanel != nil {
+			if searched && len(grouped) > 0 {
+				filesPanel.Show()
+			} else {
+				filesPanel.Hide()
+			}
+			if len(versionIndices) > 0 {
+				versionsPanel.Show()
+				fileHint.Hide()
+			} else {
+				versionsPanel.Hide()
+				fileHint.Show()
+			}
+			if selected >= 0 {
+				versionHint.Hide()
+			} else {
+				versionHint.Show()
+			}
+			c.RecoveryStudio.Refresh()
+		}
 	}
 	restore.OnTapped = func() {
-		if pending || externalBusy || strings.TrimSpace(query.Text) != term || selected < 0 || selected >= len(result.Versions) || c.hooks.RunVersionRestore == nil {
+		if closed || pending || externalBusy || strings.TrimSpace(query.Text) != term || selected < 0 || selected >= len(result.Versions) || c.hooks.RunVersionRestore == nil {
 			return
 		}
 		version := result.Versions[selected]
@@ -327,11 +390,7 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 	}
 	resetResults := func(loaded vaulticVersionSearchResult) {
 		files.UnselectAll()
-		list.UnselectAll()
-		selected = -1
-		versionIndices = nil
-		details.SetText("")
-		selection.Hide()
+		clearGroup()
 		result = loaded
 		grouped = vaulticGroupFileVersions(result.Versions)
 		files.Refresh()
@@ -344,7 +403,7 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 	}
 	search.OnTapped = func() {
 		newTerm := strings.TrimSpace(query.Text)
-		if pending || externalBusy || newTerm == "" || c.hooks.RunVersionPage == nil {
+		if closed || pending || externalBusy || newTerm == "" || c.hooks.RunVersionPage == nil {
 			return
 		}
 		if !c.versionRepositoryMatches(repository, binding) {
@@ -388,7 +447,7 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 	query.OnChanged = func(string) { refresh() }
 	query.OnSubmitted = func(string) { search.OnTapped() }
 	load := func(older bool) {
-		if pending || externalBusy || strings.TrimSpace(query.Text) != term || !searched || c.hooks.RunVersionPage == nil {
+		if closed || pending || externalBusy || strings.TrimSpace(query.Text) != term || !searched || c.hooks.RunVersionPage == nil {
 			return
 		}
 		if !c.versionRepositoryMatches(repository, binding) {
@@ -462,20 +521,20 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 			leave()
 		}
 	}
-	query.SetText(term)
-	refresh()
 	header := container.NewVBox(vaulticHeading(vaulticT("Retrouver un fichier"), 19),
-		vaulticMutedLabel(vaulticSafeLocation(repository)),
 		container.NewBorder(nil, nil, nil, search, query),
 		scope, vaulticActions(previous, next, cancel, back))
-	c.RecoveryStudio.Objects = []fyne.CanvasObject{
-		vaulticSurface(header),
-		vaulticSurface(container.NewVBox(vaulticHeading(vaulticT("Fichiers trouvés"), 16), vaulticListViewport(files))),
-		vaulticSurface(container.NewVBox(vaulticHeading(vaulticT("Versions de fichiers"), 16), vaulticListViewport(list),
-			selection, vaulticActions(restore, open, verify))),
+	filesPanel = vaulticSurface(container.NewVBox(vaulticHeading(vaulticT("Fichiers trouvés"), 16),
+		fileHint, vaulticListViewport(files)))
+	versionsPanel = vaulticSurface(container.NewVBox(vaulticHeading(vaulticT("Versions de fichiers"), 16),
+		groupDetails, versionHint, vaulticListViewport(list), selection, vaulticActions(restore, open, verify)))
+	c.RecoveryStudio.Objects = []fyne.CanvasObject{vaulticSurface(header), filesPanel, versionsPanel}
+	query.SetText(term)
+	if len(grouped) == 1 {
+		files.Select(0)
 	}
 	c.SnapshotBrowser.Hide()
 	c.RecoveryStudio.Show()
-	c.RecoveryStudio.Refresh()
+	refresh()
 	w.Canvas().Focus(query)
 }
