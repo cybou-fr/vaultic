@@ -1,5 +1,9 @@
 # Vaultic roadmap
 
+The [older file-version search](RECOVERY_PAGINATION.md) adds explicit
+navigation through bounded snapshot batches, with verified FR and EN
+recovery from the eleventh snapshot.
+
 The [15 December native UX sprint](NATIVE_UX_2026-12-15.md) covers setup progress, profile evidence, activity and recovery. Physical DPI, full keyboard traversal and participant acceptance remain open.
 
 The [Windows reliability sprint](WINDOWS_RELIABILITY_SPRINT.md) closed the automated engine and security gates from the [first native run](NATIVE_REVIEW_2026-12-13.md). Manual acceptance and owner approval remain outstanding.
