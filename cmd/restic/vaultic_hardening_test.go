@@ -158,14 +158,11 @@ func TestVaulticSidebarFollowsFocusInBothDirections(t *testing.T) {
 }
 
 func TestVaulticRestoreKeepsRowsAtMinimumHeight(t *testing.T) {
-	test.NewTempApp(t)
-	list := widget.NewLabel("row")
-	button := func() *widget.Button { return widget.NewButton("action", nil) }
-	page := vaulticSnapshotPage(vaulticSnapshotParts{
-		FindFile: button(), Refresh: button(), Search: widget.NewEntry(),
-		Details: widget.NewLabel(""), DetailsButton: button(), Compare: button(),
-		Explorer: button(), Restore: button(), List: list, Empty: widget.NewLabel(""),
-	})
+	c, _ := newSnapshotsFixture(t)
+	c.setList(sampleSnapshots())
+	c.UpdateState(false)
+	list := c.list
+	page := vaulticSnapshotPage(c, widget.NewLabel("Repository"))
 	window := test.NewWindow(page)
 	defer window.Close()
 	window.Resize(fyne.NewSize(460, 280))

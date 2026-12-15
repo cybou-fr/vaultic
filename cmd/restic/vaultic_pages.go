@@ -183,44 +183,10 @@ func vaulticBackupPage(p vaulticBackupParts, automationContent fyne.CanvasObject
 	return page, []*container.Scroll{launchScroll, automationScroll, retentionScroll}
 }
 
-type vaulticSnapshotParts struct {
-	Refresh                fyne.CanvasObject
-	Search, SearchCount    fyne.CanvasObject
-	RepositoryContext      fyne.CanvasObject
-	FindFile               fyne.CanvasObject
-	Details                fyne.CanvasObject // scrollable details text
-	DetailsButton, Compare fyne.CanvasObject
-	Explorer, Restore      fyne.CanvasObject
-	List, Empty            fyne.CanvasObject
-}
-
-func vaulticSnapshotPage(p vaulticSnapshotParts) *container.Scroll {
-	top := container.NewVBox(vaulticHeading(vaulticT("Restauration"), 26))
-	if p.RepositoryContext != nil {
-		top.Add(p.RepositoryContext)
-	}
-	if p.FindFile != nil {
-		top.Add(container.NewGridWithColumns(2, p.FindFile, p.Refresh))
-	} else {
-		top.Add(p.Refresh)
-	}
-	if p.Search != nil {
-		top.Add(p.Search)
-	}
-	if p.SearchCount != nil {
-		top.Add(p.SearchCount)
-	}
-	return container.NewVScroll(container.NewBorder(
-		container.NewPadded(top),
-		container.NewPadded(vaulticSurface(container.NewVBox(
-			container.NewGridWithColumns(2, p.Explorer, p.Restore),
-			widget.NewAccordion(widget.NewAccordionItem(vaulticT("Détails et comparaison"), container.NewVBox(
-				p.Details, container.NewGridWithColumns(2, p.DetailsButton, p.Compare),
-			))),
-		))),
-		nil, nil,
-		container.NewPadded(vaulticSurface(vaulticListViewport(p.List, p.Empty))),
-	))
+func vaulticSnapshotPage(c *vaulticSnapshotsController, repositoryContext fyne.CanvasObject) *container.Scroll {
+	top := container.NewVBox(vaulticHeading(vaulticT("Restauration"), 26), repositoryContext,
+		c.Empty, vaulticActions(c.FindFile, c.Refresh), c.Search, c.SearchCount)
+	return container.NewVScroll(container.NewBorder(container.NewPadded(top), nil, nil, nil, c.Results))
 }
 
 type vaulticStorageParts struct {

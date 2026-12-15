@@ -54,7 +54,8 @@ type vaulticSnapshotsController struct {
 	emptyLabel *widget.Label
 	details    *widget.Label
 
-	Empty                  *fyne.Container
+	Empty                  fyne.CanvasObject
+	Results                *fyne.Container
 	DetailsScroll          *container.Scroll
 	CountValue             *canvas.Text
 	RecentValue            *widget.Label
@@ -90,7 +91,7 @@ func newVaulticSnapshotsController(hooks vaulticSnapshotsHooks) *vaulticSnapshot
 		},
 	)
 	c.emptyLabel = vaulticWrappedLabel(vaulticT("Actualisez l’historique pour afficher les instantanés du dépôt."))
-	c.Empty = vaulticEmptyState(c.emptyLabel)
+	c.Empty = vaulticSurface(c.emptyLabel)
 	c.details = vaulticWrappedLabel(vaulticNoSnapshotSelected)
 	c.DetailsScroll = container.NewVScroll(c.details)
 	c.DetailsScroll.SetMinSize(fyne.NewSize(0, 64))
@@ -123,6 +124,13 @@ func newVaulticSnapshotsController(hooks vaulticSnapshotsHooks) *vaulticSnapshot
 	c.Compare = widget.NewButtonWithIcon(vaulticT("Comparer…"), theme.SearchIcon(), c.compare)
 	c.Restore = widget.NewButton(vaulticT("Restaurer le tout…"), c.restore)
 	c.Explorer.Importance = widget.HighImportance
+	actions := container.NewVBox(container.NewGridWithColumns(2, c.Explorer, c.Restore),
+		widget.NewAccordion(widget.NewAccordionItem(vaulticT("D�tails et comparaison"), container.NewVBox(
+			c.DetailsScroll, container.NewGridWithColumns(2, c.DetailsButton, c.Compare),
+		))))
+	c.Results = container.NewBorder(nil, container.NewPadded(vaulticSurface(actions)), nil, nil,
+		container.NewPadded(vaulticSurface(vaulticListViewport(c.list))))
+	c.Results.Hide()
 	return c
 }
 
@@ -193,9 +201,11 @@ func (c *vaulticSnapshotsController) Clear() {
 // UpdateState enables the controls for the current application state.
 func (c *vaulticSnapshotsController) UpdateState(busy bool) {
 	if len(c.visible) == 0 {
+		c.Results.Hide()
 		c.Empty.Show()
 	} else {
 		c.Empty.Hide()
+		c.Results.Show()
 	}
 	hasRepo := c.hooks.ActiveRepository() != ""
 	if !hasRepo {
@@ -217,6 +227,11 @@ func (c *vaulticSnapshotsController) UpdateState(busy bool) {
 	} else {
 		c.Search.Disable()
 		c.Search.Hide()
+	}
+	if hasRepo {
+		c.FindFile.Show()
+	} else {
+		c.FindFile.Hide()
 	}
 	vaulticSetButtonEnabled(c.FindFile, !busy && hasRepo)
 	canUse := hasRepo && !busy && c.selected >= 0 && c.selected < len(c.visible)

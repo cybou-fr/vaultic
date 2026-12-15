@@ -65,21 +65,26 @@ func TestVaulticSnapshotFilterIsAvailableOnlyForLoadedSnapshots(t *testing.T) {
 	c, _ := newSnapshotsFixture(t)
 	c.hooks.ActiveRepository = func() string { return "" }
 	c.UpdateState(false)
-	if c.Search.Visible() || !c.FindFile.Disabled() || !strings.Contains(c.emptyLabel.Text, "dépôt existant") {
+	if c.Results.Visible() || c.FindFile.Visible() || c.Search.Visible() || !c.FindFile.Disabled() || !strings.Contains(c.emptyLabel.Text, "dépôt existant") {
 		t.Fatal("missing repository must lead to connection, not a filter")
 	}
 	c.hooks.ActiveRepository = func() string { return "local:/repo" }
 	c.setList(nil)
 	c.UpdateState(false)
-	if c.Search.Visible() || c.SearchCount.Visible() || c.FindFile.Disabled() {
+	if c.Results.Visible() || !c.FindFile.Visible() || c.Search.Visible() || c.SearchCount.Visible() || c.FindFile.Disabled() {
 		t.Fatal("direct search should remain available independently of timeline results")
 	}
 	c.setList(sampleSnapshots())
 	c.UpdateState(false)
 	c.Search.SetText("no-such-file")
 	c.UpdateState(false)
-	if !c.Search.Visible() || c.Search.Disabled() || !c.SearchCount.Visible() || !c.Empty.Visible() {
+	if c.Results.Visible() || !c.Search.Visible() || c.Search.Disabled() || !c.SearchCount.Visible() || !c.Empty.Visible() {
 		t.Fatal("no-match results must leave the filter editable")
+	}
+	c.Search.SetText("")
+	c.UpdateState(false)
+	if !c.Results.Visible() || c.Empty.Visible() {
+		t.Fatal("clearing the filter must restore the timeline and its controls")
 	}
 	c.Clear()
 	c.UpdateState(false)

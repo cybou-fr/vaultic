@@ -759,14 +759,7 @@ func vaulticMain(startHidden bool) {
 		Retention:         retention.Content,
 		TabsReady:         func(tabs *container.AppTabs) { backupTabs = tabs },
 	}, automationUI.Content)
-	snapshotPage := vaulticSnapshotPage(vaulticSnapshotParts{
-		Refresh: snapshots.Refresh, Details: snapshots.DetailsScroll,
-		Search: snapshots.Search, SearchCount: snapshots.SearchCount, RepositoryContext: restoreRepository,
-		FindFile:      snapshots.FindFile,
-		DetailsButton: snapshots.DetailsButton, Compare: snapshots.Compare,
-		Explorer: snapshots.Explorer, Restore: snapshots.Restore,
-		List: snapshots.list, Empty: snapshots.Empty,
-	})
+	snapshotPage := vaulticSnapshotPage(snapshots, restoreRepository)
 	storagePage := vaulticStoragePage(vaulticStorageParts{
 		Analyze: maintenance.Analyze, Updated: maintenance.Updated,
 		Volume: maintenance.Volume, Blobs: maintenance.Blobs, Snapshots: maintenance.Snapshots,
