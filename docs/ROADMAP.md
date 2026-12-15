@@ -106,3 +106,7 @@ Overview hierarchy and input contrast refined in source. Follow [native UX revie
 ## Experience 2.0 — 15 December 2026
 
 First source increment: reusable compact protection cards, stable Activity selection, simplified repository cards and direct historical-file restoration. See [Experience 2.0](EXPERIENCE_2_0.md) for precise acceptance, limits and remaining scope. Native validation of this increment is pending.
+
+## Experience 2.0 — Recovery Studio
+
+In-page editable file search, grouped versions and direct restoration now have a source implementation. Native acceptance remains pending; see [Experience 2.0](EXPERIENCE_2_0.md).

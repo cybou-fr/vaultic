@@ -81,12 +81,10 @@ configuration changed from failure. Design a backwards-compatible per-plan
 manual destination model without silent reassignment or changing scheduled
 bindings. These need explicit migration and integrated tests.
 
-P0: Recovery Studio as one in-page workspace with editable query, grouped
-file paths and host identity, bounded paginated versions, details and
-direct restore. The direct restore action is only the first increment;
-the separate file-version window and snapshot explorer still exist.
-Do not collapse different paths/hosts into the same file identity, hide
-search coverage or auto-restore.
+P0: Recovery Studio is now an in-page source implementation (see the
+second increment below). Validate the native workflow before further
+changes. A separate explorer remains available for advanced browsing and
+multi-file selection. Do not hide search coverage or auto-restore.
 
 P1: semantic theme tokens for custom widgets, then light/dark/system
 variants; use actual native contrast and keyboard focus evidence.
@@ -94,3 +92,80 @@ P1: action-oriented diagnostics in Activity and compact job details.
 P1: durable protection evidence independent of the history display cap.
 Finish participant acceptance and actual Windows DPI/keyboard tests before
 claiming best-in-class UX.
+
+
+## Second increment: in-page Recovery Studio — 15 December 2026
+
+- `af6a529`: replace the initial search dialog and separate version window
+  with a workspace on the existing Restore page. Edit a query and submit
+  explicitly (button or Enter). Group versions by exact path and hostname
+  within each bounded page. Unknown-host groups are separated by full
+  snapshot ID. Keep the existing snapshot list, advanced explorer,
+  direct restore, native ID guard and sample restore.
+- `21ea33d`: progressively disclose results and versions; show the full
+  selected path and machine, applied query and per-batch counts. Select a
+  sole matching file group if appropriate, but never a version automatically.
+  Disable restore/browse/test and pagination when the query changes or the
+  global engine is busy. Add a headless UI regression for these transitions.
+- `41a3ef5`: reset the parent scroll when switching workspaces, distinguish
+  unknown-host groups in visible labels, wrap full details and avoid
+  redundant input/label updates.
+- This documentation commit also hides pagination before it is applicable
+  and updates the empty restore-page guidance to make direct search clear.
+
+No repository read is triggered by opening the workspace or typing.
+Search remains one explicit authenticated repository, up to 10 snapshots
+and 200 results per batch, with cooperative cancellation and a 45-second
+search deadline. The group count describes this page, not all history.
+Different machines using identical hostnames cannot be distinguished solely
+from hostname metadata; exact version selection still uses the full
+snapshot ID and path. Search is not a permanent or exhaustive index.
+Explicit folder selection, no-overwrite restore, and confirmation remain.
+The studio is cleared on repository activation or changed native binding.
+Leaving the Restore page for another navigation item retains the workspace;
+returning to the snapshot browser exits it. No query persistence on disk.
+
+### Evidence
+
+Exact committed `vaultic_file_versions.go` and
+`vaultic_file_groups_test.go` blobs
+c9fafa498bed33fdd891a92ab28c28b971819b3e and
+cc56b97839bab395ffd71ac332df99fe2b6c8069 were reproduced locally.
+Go 1.23.2, GO111MODULE=off GOTOOLCHAIN=local
+`go test -race -v -count=1 .` passed the grouping test with minimal
+snapshot/node model stubs. Six versions produced five distinct groups;
+same path/host versions retained their original indices and absent hosts
+did not merge. gofmt clean on those two files. Catalog scan: 961 keys,
+no duplicates or format/newline differences; full AST coverage not run.
+
+Native Fyne and embedded restic were not compiled or executed by the
+remote editor. GitHub DNS and Go 1.26+ are still unavailable here.
+Previous Windows results do not validate this new revision. The added
+`TestVaulticRecoveryStudioKeepsSearchAndVersionSelectionInMainPage`
+and previous package regressions must run locally.
+
+### Acceptance
+
+1. Build current main and repair integration/format/catalog regressions.
+   Run the full native Vaultic suite and fixture-backed release verification.
+2. Open Restore with a verified disposable repository. Start file search:
+   no new window, focus on query, empty result panels hidden. Press Enter,
+   verify grouped files, select an exact older version, confirm restore,
+   compare bytes. Exercise the advanced explorer and sample verification.
+3. Check multiple matching hosts and paths, missing host, long names,
+   duplicate basenames, zero results, truncated results and older/newer
+   batches. Verify complete paths and IDs, selection cleared on page changes,
+   no implicit version, and clear per-batch search coverage.
+4. Type a different query while results are loaded; verify actions are
+   blocked until explicit successful search. Cancel and retry; test errors,
+   busy gate, navigation and same-address identity replacement. A stale
+   search or folder confirmation must never restore a different version.
+5. Check native FR/EN min-window and DPI, Tab/Shift+Tab/Enter, scroll,
+   visible action access and no unexpected focus jumps. Capture actual
+   anonymized before/after screenshots. Test the original 60-second
+   file recovery target with consenting participants; record actual
+   outcomes, not simulated usability scores.
+
+Next: validate the new studio and simplify measured friction. Then design
+theme tokens and light/dark/system appearance; independently address
+current-source evidence and explicit per-plan manual destinations.

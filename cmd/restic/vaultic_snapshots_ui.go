@@ -96,7 +96,7 @@ func newVaulticSnapshotsController(hooks vaulticSnapshotsHooks) *vaulticSnapshot
 			vaulticUpdateTimelineRow(obj, c.visible[id], previous, metrics)
 		},
 	)
-	c.emptyLabel = vaulticWrappedLabel(vaulticT("Actualisez l’historique pour afficher les instantanés du dépôt."))
+	c.emptyLabel = vaulticWrappedLabel(vaulticT("Recherchez directement un fichier ou affichez la liste des sauvegardes."))
 	c.Empty = vaulticSurface(c.emptyLabel)
 	c.details = vaulticWrappedLabel(vaulticNoSnapshotSelected)
 	c.DetailsScroll = container.NewVScroll(c.details)
@@ -226,7 +226,7 @@ func (c *vaulticSnapshotsController) UpdateState(busy bool) {
 	} else if c.loaded {
 		c.emptyLabel.SetText(vaulticT("Ce dépôt ne contient aucun instantané."))
 	} else {
-		c.emptyLabel.SetText(vaulticT("Actualisez l’historique pour afficher les instantanés du dépôt."))
+		c.emptyLabel.SetText(vaulticT("Recherchez directement un fichier ou affichez la liste des sauvegardes."))
 	}
 	if hasRepo && c.loaded && len(c.snapshots) > 0 {
 		c.Search.Show()

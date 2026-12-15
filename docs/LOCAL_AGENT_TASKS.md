@@ -613,3 +613,7 @@ evidence. No release until native safety/quality gates pass.
 
 First source increment: reusable compact protection cards, stable Activity selection, simplified repository cards and direct historical-file restoration. See [Experience 2.0](EXPERIENCE_2_0.md) for precise acceptance, limits and remaining scope. Native validation of this increment is pending.
 Prioritize the new acceptance matrix and actual screenshots before adding the next UI changes.
+
+## Recovery Studio acceptance — 15 December 2026
+
+Run the new source increment checks in [Experience 2.0](EXPERIENCE_2_0.md) before further visual work. Use native screenshots, byte-exact restores and the existing full release verification, not isolated test results as a release claim.

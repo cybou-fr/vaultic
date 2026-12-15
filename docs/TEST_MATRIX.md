@@ -142,3 +142,12 @@ See NATIVE_UX_REVIEW.md for local acceptance matrix.
 | Direct file restore, cancellation, confirmation and min-size UI | Native acceptance pending |
 
 Prior Windows pass predates these changes. See EXPERIENCE_2_0.md.
+
+## In-page Recovery Studio — 15 December 2026
+
+| Scenario | Evidence |
+| --- | --- |
+| Six versions grouped into five exact path/host groups, unknown hosts separated | PASS: isolated Go race test, exact source and test Git blobs |
+| Editable query, explicit version, busy gate and native-ID invalidation | Headless package regression added, not run |
+| Catalog duplicate/format/newline scan | PASS: 961 keys; AST coverage not run |
+| Actual search, older page, restore, sample test, FR/EN DPI and keyboard | Native acceptance pending |

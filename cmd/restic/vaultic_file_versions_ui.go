@@ -281,6 +281,16 @@ func (c *vaulticSnapshotsController) showFileVersions(repository string, result 
 		} else if !idle && !query.Disabled() {
 			query.Disable()
 		}
+		canPage := searched && (result.Start > 0 || end < result.Total)
+		if previous.Visible() != canPage {
+			if canPage {
+				previous.Show()
+				next.Show()
+			} else {
+				previous.Hide()
+				next.Hide()
+			}
+		}
 		vaulticSetButtonEnabled(next, idle && current && end < result.Total)
 		vaulticSetButtonEnabled(previous, idle && current && len(earlierPages) != 0)
 		if pending {

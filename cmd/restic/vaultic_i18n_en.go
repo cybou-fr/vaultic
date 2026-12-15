@@ -198,7 +198,7 @@ var vaulticEnglish = map[string]string{
 	"Actualiser les instantanés":           "Refresh snapshots",
 	"Actualisez la liste des instantanés.": "Refresh the snapshot list.",
 	"Actualisez les instantanés du dépôt actif avant de les parcourir.": "Refresh the active repository's snapshots before browsing them.",
-	"Actualisez l’historique pour afficher les instantanés du dépôt.":   "Refresh the history to show the repository's snapshots.",
+	"Recherchez directement un fichier ou affichez la liste des sauvegardes.": "Search for a file directly or view the backup list.",
 	"Adresse : ":             "Address: ",
 	"Adresse IPv6 invalide.": "Invalid IPv6 address.",
 	"Ajouter un dépôt":       "Add a repository",
