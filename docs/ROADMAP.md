@@ -114,3 +114,7 @@ In-page editable file search, grouped versions and direct restoration now have a
 ## Experience 2.0 — appearance
 
 Semantic light/dark palettes and persisted dark/light/system-at-launch selection are implemented in source. Native rendering and OS preference acceptance pending. See EXPERIENCE_2_0.md.
+
+## Experience 2.0 — daily navigation and dashboard hierarchy
+
+Advanced tools disclosure, stable current-section marker and recorded-state profile summary are implemented in source. Native acceptance pending; see EXPERIENCE_2_0.md.

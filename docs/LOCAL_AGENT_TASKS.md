@@ -621,3 +621,7 @@ Run the new source increment checks in [Experience 2.0](EXPERIENCE_2_0.md) befor
 ## Appearance acceptance — 15 December 2026
 
 The new light/dark/system-at-launch implementation requires native build and visual acceptance in both languages and both palettes. Follow [Experience 2.0](EXPERIENCE_2_0.md). Do not advertise live switching or compliance based on palette tests.
+
+## Navigation and dashboard acceptance — 15 December 2026
+
+Complete the new fourth-increment acceptance checks in [Experience 2.0](EXPERIENCE_2_0.md) alongside the previous appearance and recovery studio tests before further native UI changes. Source and isolated tests are not release approval.

@@ -160,3 +160,12 @@ Prior Windows pass predates these changes. See EXPERIENCE_2_0.md.
 | Fyne theme mapping and settings persistence/rollback | Package regressions added, not run |
 | Catalog duplicate/format/newline scan | PASS: 967 keys; AST coverage pending |
 | Native light/dark/system startup, focus, icons and DPI | Pending native acceptance |
+
+## Navigation and dashboard — 15 December 2026
+
+| Scenario | Evidence |
+| --- | --- |
+| Eleven protection states, unknown not counted as success | PASS: isolated Go race test, exact helper/test blobs, copied enum |
+| Navigation state, advanced disclosure, English labels | Package regression added/extended, not run |
+| Catalog duplicate/format/newline scan | PASS: 970 keys; AST coverage pending |
+| Actual native sidebar, focus, wrapping and DPI | Pending |

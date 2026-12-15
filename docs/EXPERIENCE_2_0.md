@@ -222,3 +222,54 @@ settings differ. Do not silently restart or change any backup operation.
 Only after native acceptance, refine navigation, typography and visual
 spacing from evidence; then consider live appearance switching using
 theme-aware renderers rather than mutating global canvas colors.
+
+
+## Fourth increment: navigation and dashboard hierarchy — 15 December 2026
+
+- `be7385f`: five everyday pages stay visible in the sidebar. Integrity
+  and storage analysis move into an Advanced tools disclosure. Settings
+  stays independent. Direct navigation to either technical page expands
+  its group. Existing page objects and state are retained.
+- `17beda2`: compact dashboard summary counts profiles whose current
+  presentation state is recorded backup success, running, or needs review.
+  Unknown states are review, not success. This is a classification of
+  recorded evidence, not proof of recoverability or current source coverage.
+  Consolidate repository setup with the existing backup and recovery
+  actions; use wrapping rows for advanced backup actions.
+- `521e4c2`: fixed advanced section title and wrapped current-section
+  indicator (including when the group is closed); avoid redundant
+  enable/disable updates; extend navigation and English UI regressions.
+
+Evidence: executed the exact committed protection summary and test files,
+Git blobs 98e9abff7394added751b83a25c27c39a15dc4c8 and
+17aef707134ee013cc5d4ec96f84661ad7d19cdc, using Go 1.23.2,
+GO111MODULE=off GOTOOLCHAIN=local go test -race -v -count=1 .
+One test passed, eleven input states including an unknown state; only
+the existing protection enum was copied into a minimal standalone package.
+gofmt clean for the two files. Catalog static scan: 970 entries, no
+duplicate keys or format/newline differences. Full AST coverage not run.
+
+Native navigation and layout tests are added/extended but not executed
+here. The remote container still has Go 1.23.2 and GitHub DNS failure.
+No new native screenshots, actual Fyne build, or usability timings.
+
+### Acceptance
+
+Pull latest main locally and complete the outstanding build, gofmt,
+catalog and native tests from previous increments. In both languages
+and both themes, verify initial navigation, keyboard focus, opening
+advanced pages from contextual buttons, closing/reopening advanced
+tools while the page is active, preservation of edited fields, scroll
+positions, and clear current-page indication. Check minimal window size
+and physical display scaling; measure sidebar width before/after opening
+advanced tools. Verify all eight destinations remain reachable.
+With synthetic profiles exercise every protection state and check the
+summary counts alongside the unchanged detailed warnings. Verify
+backup/restore/setup actions wrap without clipping, and setup is not
+presented as a second competing primary action.
+
+The next priorities remain native visual acceptance, adaptive Recovery
+Studio layouts, keyboard navigation based on tested behavior, current
+source/exclusion evidence, and explicit per-plan manual destinations.
+No claims of best-in-class UX or accessibility compliance before actual
+native and participant evidence. No release or CI.
