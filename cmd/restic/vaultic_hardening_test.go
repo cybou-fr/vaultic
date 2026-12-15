@@ -157,6 +157,27 @@ func TestVaulticSidebarFollowsFocusInBothDirections(t *testing.T) {
 	}
 }
 
+func TestVaulticNavigateRevealsActiveSidebarItem(t *testing.T) {
+	test.NewTempApp(t)
+	var pages []fyne.CanvasObject
+	for range vaulticNavLabels {
+		pages = append(pages, widget.NewLabel(""))
+	}
+	nav := vaulticNewNavigation(pages)
+	w := test.NewWindow(container.NewBorder(nil, nil, nav.Sidebar, nil, nav.Pages))
+	defer w.Close()
+	w.Resize(fyne.NewSize(640, 260))
+	for _, index := range []int{vaulticPageSettings, vaulticPageOverview} {
+		nav.Navigate(index)
+		driver := fyne.CurrentApp().Driver()
+		button := nav.buttons[index]
+		y := driver.AbsolutePositionForObject(button).Y - driver.AbsolutePositionForObject(nav.menu).Y
+		if y < 0 || y+button.Size().Height > nav.menu.Size().Height {
+			t.Fatalf("active sidebar item %d outside viewport at %v", index, y)
+		}
+	}
+}
+
 func TestVaulticRestoreKeepsRowsAtMinimumHeight(t *testing.T) {
 	c, _ := newSnapshotsFixture(t)
 	c.setList(sampleSnapshots())

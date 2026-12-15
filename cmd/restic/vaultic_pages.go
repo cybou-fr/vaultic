@@ -324,6 +324,9 @@ func (n *vaulticNavigation) Navigate(index int) {
 		}
 		b.Refresh()
 	}
+	if n.menu.Size().Height > 0 && fyne.CurrentApp().Driver().CanvasForObject(n.menu) != nil {
+		vaulticScrollIntoView(n.menu, n.buttons[index])
+	}
 }
 
 // vaulticStatusBar is the strip under every page: progress and status text.
