@@ -125,7 +125,7 @@ func newVaulticSnapshotsController(hooks vaulticSnapshotsHooks) *vaulticSnapshot
 	c.Restore = widget.NewButton(vaulticT("Restaurer le tout…"), c.restore)
 	c.Explorer.Importance = widget.HighImportance
 	actions := container.NewVBox(container.NewGridWithColumns(2, c.Explorer, c.Restore),
-		widget.NewAccordion(widget.NewAccordionItem(vaulticT("D�tails et comparaison"), container.NewVBox(
+		widget.NewAccordion(widget.NewAccordionItem(vaulticT("Détails et comparaison"), container.NewVBox(
 			c.DetailsScroll, container.NewGridWithColumns(2, c.DetailsButton, c.Compare),
 		))))
 	c.Results = container.NewBorder(nil, container.NewPadded(vaulticSurface(actions)), nil, nil,
