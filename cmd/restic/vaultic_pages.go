@@ -253,26 +253,26 @@ func vaulticSettingsPage(background, language, update, diagnostics fyne.CanvasOb
 		content.Add(vaulticSurface(container.NewVBox(vaulticHeading(vaulticT("Apparence"), 19), appearance[0])))
 	}
 	content.Add(vaulticSurface(container.NewVBox(
-			vaulticHeading(vaulticT("Langue")+" / Language", 19),
-			language,
-		)))
+		vaulticHeading(vaulticT("Langue")+" / Language", 19),
+		language,
+	))
 	content.Add(vaulticSurface(container.NewVBox(
-			vaulticHeading(vaulticT("Arrière-plan"), 19),
-			background,
-		)))
+		vaulticHeading(vaulticT("Arrière-plan"), 19),
+		background,
+	))
 	content.Add(vaulticSurface(container.NewVBox(
-			vaulticHeading(vaulticT("Diagnostic"), 19),
-			diagnostics,
-		)))
+		vaulticHeading(vaulticT("Diagnostic"), 19),
+		diagnostics,
+	))
 	content.Add(vaulticSurface(container.NewVBox(
-			vaulticHeading(vaulticT("À propos de Vaultic"), 19),
-			vaulticWrappedLabel(vaulticT("Les dépôts Vaultic utilisent le format restic.")),
-			vaulticWrappedLabel(vaulticT("Licence Apache-2.0 (Vaultic), BSD-2-Clause (restic).")),
-			widget.NewLabel("Vaultic "+vaulticVersionLine()),
-			widget.NewLabel(vaulticT("Auteur : ")+vaulticAuthor),
-			widget.NewLabel(vaulticT("Moteur intégré — ")+global.Version),
-			update,
-		)))
+		vaulticHeading(vaulticT("À propos de Vaultic"), 19),
+		vaulticWrappedLabel(vaulticT("Les dépôts Vaultic utilisent le format restic.")),
+		vaulticWrappedLabel(vaulticT("Licence Apache-2.0 (Vaultic), BSD-2-Clause (restic).")),
+		widget.NewLabel("Vaultic "+vaulticVersionLine()),
+		widget.NewLabel(vaulticT("Auteur : ")+vaulticAuthor),
+		widget.NewLabel(vaulticT("Moteur intégré — ")+global.Version),
+		update,
+	))
 	return container.NewVScroll(container.NewPadded(content))
 }
 

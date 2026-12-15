@@ -88,3 +88,29 @@ func TestVaulticPaletteContrast(t *testing.T) {
 		})
 	}
 }
+
+func TestVaulticThemeUsesSelectedSemanticPalette(t *testing.T) {
+	for _, light := range []bool{false, true} {
+		appearance := &vaulticVisualTheme{light: light}
+		p := vaulticPaletteFor(light)
+		for _, variant := range []fyne.ThemeVariant{theme.VariantDark, theme.VariantLight} {
+			for _, tc := range []struct {
+				name fyne.ThemeColorName
+				want color.NRGBA
+			}{
+				{theme.ColorNameBackground, p.Background},
+				{theme.ColorNameForeground, p.Text},
+				{theme.ColorNamePrimary, p.Accent},
+				{theme.ColorNameForegroundOnPrimary, p.OnAccent},
+				{theme.ColorNameWarning, p.Warning},
+				{theme.ColorNameError, p.Error},
+				{theme.ColorNameInputBorder, p.InputBorder},
+			} {
+				got := color.NRGBAModel.Convert(appearance.Color(tc.name, variant)).(color.NRGBA)
+				if got != tc.want {
+					t.Fatalf("selected palette differs for %s: %v != %v", tc.name, got, tc.want)
+				}
+			}
+		}
+	}
+}
