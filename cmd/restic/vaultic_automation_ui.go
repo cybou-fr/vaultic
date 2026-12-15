@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"image/color"
 	"strconv"
 	"strings"
 	"time"
@@ -514,7 +513,7 @@ func vaulticHistoryRow(r vaulticRunRecord, loc *time.Location) fyne.CanvasObject
 	case vaulticStatusSuccess:
 		statusColor = vaulticAccent
 	case vaulticStatusFailure:
-		statusColor = color.NRGBA{R: 255, G: 117, B: 136, A: 255}
+		statusColor = vaulticError
 	case vaulticStatusSkipped, vaulticStatusInterrupted:
 		statusColor = vaulticWarning
 	}

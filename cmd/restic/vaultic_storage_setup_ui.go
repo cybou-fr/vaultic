@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"image/color"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -60,7 +59,13 @@ func vaulticBackendIcon(scheme string, accent bool) fyne.Resource {
 	if accent {
 		index = 1
 	}
-	return fyne.NewStaticResource(fmt.Sprintf("vaultic-%s-%d.svg", scheme, index), []byte(vaulticBackendIcons[scheme][index]))
+	original, tint := "#EFF6FD", vaulticText
+	if accent {
+		original, tint = "#51E3C1", vaulticAccent
+	}
+	hex := fmt.Sprintf("#%02X%02X%02X", tint.R, tint.G, tint.B)
+	svg := strings.ReplaceAll(vaulticBackendIcons[scheme][index], original, hex)
+	return fyne.NewStaticResource(fmt.Sprintf("vaultic-%s-%d-%s.svg", scheme, index, hex[1:]), []byte(svg))
 }
 
 // ---------------------------------------------------------------------------
@@ -155,7 +160,7 @@ func (r *vaulticBackendCardRenderer) Refresh() {
 	accentIcon := false
 	switch {
 	case c.selected:
-		r.bg.FillColor = color.NRGBA{R: 81, G: 227, B: 193, A: 38}
+		r.bg.FillColor = vaulticColors.Selected
 		r.bg.StrokeColor, r.bg.StrokeWidth = vaulticAccent, 2
 		accentIcon = true
 	case c.hovered:
@@ -542,7 +547,7 @@ func (u *vaulticStorageSetupUI) SetState(r vaulticProbeResult) {
 	case vaulticConnAuthFailed:
 		u.badge.Color = vaulticWarning
 	case vaulticConnUnavailable:
-		u.badge.Color = color.NRGBA{R: 255, G: 117, B: 136, A: 255}
+		u.badge.Color = vaulticError
 	default:
 		u.badge.Color = vaulticMuted
 	}

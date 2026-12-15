@@ -14,62 +14,77 @@ import (
 // Vaultic's visual language: midnight surfaces, restrained aqua accent,
 // high-contrast typography and rounded cards. All controls stay native Fyne.
 var (
-	vaulticBackground  = color.NRGBA{R: 10, G: 17, B: 29, A: 255}
-	vaulticSidebar     = color.NRGBA{R: 13, G: 23, B: 39, A: 255}
-	vaulticPanel       = color.NRGBA{R: 20, G: 32, B: 51, A: 255}
-	vaulticPanelRaised = color.NRGBA{R: 26, G: 41, B: 64, A: 255}
-	vaulticStroke      = color.NRGBA{R: 48, G: 66, B: 88, A: 255}
-	vaulticInputBorder = color.NRGBA{R: 96, G: 120, B: 146, A: 255}
-	vaulticAccent      = color.NRGBA{R: 81, G: 227, B: 193, A: 255}
-	vaulticText        = color.NRGBA{R: 239, G: 246, B: 253, A: 255}
-	vaulticMuted       = color.NRGBA{R: 153, G: 171, B: 192, A: 255}
-	vaulticWarning     = color.NRGBA{R: 255, G: 196, B: 111, A: 255}
+	vaulticColors      = vaulticPaletteFor(false)
+	vaulticBackground  = vaulticColors.Background
+	vaulticSidebar     = vaulticColors.Sidebar
+	vaulticPanel       = vaulticColors.Panel
+	vaulticPanelRaised = vaulticColors.Raised
+	vaulticStroke      = vaulticColors.Stroke
+	vaulticInputBorder = vaulticColors.InputBorder
+	vaulticAccent      = vaulticColors.Accent
+	vaulticText        = vaulticColors.Text
+	vaulticMuted       = vaulticColors.Muted
+	vaulticWarning     = vaulticColors.Warning
+	vaulticError       = vaulticColors.Error
 )
 
-type vaulticVisualTheme struct{}
+// Select the palette once, before creating any widgets or background
+// workers. Restarting applies changes without leaving stale canvas colors.
+func vaulticUsePalette(light bool) {
+	p := vaulticPaletteFor(light)
+	vaulticColors = p
+	vaulticBackground, vaulticSidebar, vaulticPanel, vaulticPanelRaised = p.Background, p.Sidebar, p.Panel, p.Raised
+	vaulticStroke, vaulticInputBorder, vaulticAccent = p.Stroke, p.InputBorder, p.Accent
+	vaulticText, vaulticMuted, vaulticWarning, vaulticError = p.Text, p.Muted, p.Warning, p.Error
+}
+
+type vaulticVisualTheme struct{ light bool }
 
 var _ fyne.Theme = (*vaulticVisualTheme)(nil)
 
-func (*vaulticVisualTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVariant) color.Color {
+func (t *vaulticVisualTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVariant) color.Color {
+	p := vaulticPaletteFor(t.light)
 	switch name {
 	case theme.ColorNameBackground:
-		return vaulticBackground
+		return p.Background
 	case theme.ColorNameForeground:
-		return vaulticText
+		return p.Text
 	case theme.ColorNamePrimary, theme.ColorNameHyperlink:
-		return vaulticAccent
+		return p.Accent
 	case theme.ColorNameFocus:
-		// Fyne blends focus over both dark buttons and bright primary actions.
-		// Keep their light and dark foregrounds readable respectively.
-		return color.NRGBA{R: 65, G: 143, B: 255, A: 170}
+		return p.Focus
 	case theme.ColorNameButton:
-		return vaulticPanelRaised
+		return p.Raised
 	case theme.ColorNameDisabledButton:
-		return vaulticSidebar
+		return p.Sidebar
 	case theme.ColorNameForegroundOnPrimary, theme.ColorNameForegroundOnSuccess:
-		return vaulticBackground
+		return p.OnAccent
 	case theme.ColorNameHeaderBackground:
-		return vaulticPanel
+		return p.Panel
 	case theme.ColorNameInputBackground, theme.ColorNameMenuBackground, theme.ColorNameOverlayBackground:
-		return vaulticSidebar
+		return p.Sidebar
 	case theme.ColorNameInputBorder:
-		return vaulticInputBorder
+		return p.InputBorder
 	case theme.ColorNameSeparator:
-		return vaulticStroke
+		return p.Stroke
 	case theme.ColorNamePlaceHolder, theme.ColorNameDisabled:
-		return vaulticMuted
+		return p.Muted
 	case theme.ColorNameHover, theme.ColorNameSelection:
-		return color.NRGBA{R: 81, G: 227, B: 193, A: 45}
+		return p.Hover
 	case theme.ColorNamePressed:
-		return color.NRGBA{R: 81, G: 227, B: 193, A: 75}
+		return p.Pressed
 	case theme.ColorNameSuccess:
-		return vaulticAccent
+		return p.Accent
 	case theme.ColorNameWarning:
-		return vaulticWarning
+		return p.Warning
 	case theme.ColorNameError:
-		return color.NRGBA{R: 255, G: 117, B: 136, A: 255}
+		return p.Error
 	}
-	return theme.DefaultTheme().Color(name, theme.VariantDark)
+	resolved := theme.VariantDark
+	if t.light {
+		resolved = theme.VariantLight
+	}
+	return theme.DefaultTheme().Color(name, resolved)
 }
 
 func (*vaulticVisualTheme) Font(style fyne.TextStyle) fyne.Resource {
