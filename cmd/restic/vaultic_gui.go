@@ -193,14 +193,15 @@ func vaulticMain(startHidden bool) {
 	}
 	a := app.NewWithID("fr.cybou.vaultic")
 	a.SetIcon(vaulticAppIcon())
-	a.Settings().SetTheme(&vaulticVisualTheme{})
-	w := a.NewWindow(vaulticT("Vaultic — sauvegardes chiffrées"))
-	w.SetMaster()
-
 	saved, settingsErr := vaulticLoadSettings()
-	// Choose the language before any text is built.
+	// Resolve appearance and language before creating any canvas objects.
+	light := vaulticAppearanceLight(saved.Appearance, a.Settings().ThemeVariant() == theme.VariantLight)
+	vaulticUsePalette(light)
+	a.Settings().SetTheme(&vaulticVisualTheme{light: light})
 	vaulticSetLanguage(vaulticResolveLanguage(saved.Language, string(lang.SystemLocale())))
 	vaulticLocalizeTables()
+	w := a.NewWindow(vaulticT("Vaultic — sauvegardes chiffrées"))
+	w.SetMaster()
 	fileLog.Start(vaulticLanguage())
 	w.SetTitle(vaulticT("Vaultic — sauvegardes chiffrées"))
 	initialProfile := saved.migrateBackupProfiles()
@@ -772,7 +773,11 @@ func vaulticMain(startHidden bool) {
 		Dir:  fileLog.Dir(),
 		Open: func(dir string) { _ = a.OpenURL(vaulticFileURL(dir)) },
 	})
-	settingsPage := vaulticSettingsPage(background.Content, languageUI.Content, updateUI.Content, diagnosticsUI.Content)
+	appearanceUI := newVaulticAppearanceController(vaulticAppearanceHooks{
+		Window: w, Settings: &saved,
+		Persist: func() error { return persist(saved.Depots, repos.Active()) },
+	})
+	settingsPage := vaulticSettingsPage(background.Content, languageUI.Content, updateUI.Content, diagnosticsUI.Content, appearanceUI.Content)
 
 	pages := []fyne.CanvasObject{overviewPage, backupPage, snapshotPage, storagePage, checkPage, journalPage, repositoriesPage, settingsPage}
 	nav := vaulticNewNavigation(pages)

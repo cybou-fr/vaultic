@@ -3,6 +3,12 @@ package main
 // English translations, keyed by the French source text.
 // Keep the same format verbs and line breaks as the French message: a test checks it.
 var vaulticEnglish = map[string]string{
+	"Apparence": "Appearance",
+	"Clair": "Light",
+	"Sombre": "Dark",
+	"Comme le système": "Follow system",
+	"L’apparence s’applique au prochain démarrage. Le mode système reprend le thème du système au démarrage.": "Appearance takes effect on the next launch. System mode uses the system theme at launch.",
+	"Redémarrez Vaultic pour appliquer la nouvelle apparence.": "Restart Vaultic to apply the new appearance.",
 	"Choisissez une version à restaurer.": "Choose a version to restore.",
 	"Sélectionnez un fichier pour afficher ses versions.": "Select a file to see its versions.",
 	"Recherche : %s": "Search: %s",

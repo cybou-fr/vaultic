@@ -35,6 +35,6 @@ func vaulticSettingsForSave(saved vaulticSettings, depots []vaulticDepot, active
 		Version: saved.Version, Repository: active, Depots: depots, Sources: stored[profileIndex].Sources,
 		Profiles: stored, ActiveProfile: stored[profileIndex].Name,
 		SchedulerPaused: saved.SchedulerPaused, Notifications: saved.Notifications,
-		CloseToTray: saved.CloseToTray, Language: saved.Language,
+		CloseToTray: saved.CloseToTray, Language: saved.Language, Appearance: saved.Appearance,
 	}
 }

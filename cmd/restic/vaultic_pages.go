@@ -247,22 +247,24 @@ func vaulticActivityPage(logs fyne.CanvasObject, clear func(), history ...fyne.C
 	)
 }
 
-func vaulticSettingsPage(background, language, update, diagnostics fyne.CanvasObject) *container.Scroll {
-	return container.NewVScroll(container.NewPadded(container.NewVBox(
-		vaulticHeading(vaulticT("Paramètres"), 26),
-		vaulticSurface(container.NewVBox(
+func vaulticSettingsPage(background, language, update, diagnostics fyne.CanvasObject, appearance ...fyne.CanvasObject) *container.Scroll {
+	content := container.NewVBox(vaulticHeading(vaulticT("Paramètres"), 26))
+	if len(appearance) > 0 && appearance[0] != nil {
+		content.Add(vaulticSurface(container.NewVBox(vaulticHeading(vaulticT("Apparence"), 19), appearance[0])))
+	}
+	content.Add(vaulticSurface(container.NewVBox(
 			vaulticHeading(vaulticT("Langue")+" / Language", 19),
 			language,
-		)),
-		vaulticSurface(container.NewVBox(
+		)))
+	content.Add(vaulticSurface(container.NewVBox(
 			vaulticHeading(vaulticT("Arrière-plan"), 19),
 			background,
-		)),
-		vaulticSurface(container.NewVBox(
+		)))
+	content.Add(vaulticSurface(container.NewVBox(
 			vaulticHeading(vaulticT("Diagnostic"), 19),
 			diagnostics,
-		)),
-		vaulticSurface(container.NewVBox(
+		)))
+	content.Add(vaulticSurface(container.NewVBox(
 			vaulticHeading(vaulticT("À propos de Vaultic"), 19),
 			vaulticWrappedLabel(vaulticT("Les dépôts Vaultic utilisent le format restic.")),
 			vaulticWrappedLabel(vaulticT("Licence Apache-2.0 (Vaultic), BSD-2-Clause (restic).")),
@@ -270,8 +272,8 @@ func vaulticSettingsPage(background, language, update, diagnostics fyne.CanvasOb
 			widget.NewLabel(vaulticT("Auteur : ")+vaulticAuthor),
 			widget.NewLabel(vaulticT("Moteur intégré — ")+global.Version),
 			update,
-		)),
-	)))
+		)))
+	return container.NewVScroll(container.NewPadded(content))
 }
 
 // vaulticNavigation owns the sidebar, the page stack and the navigation state.

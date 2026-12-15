@@ -40,7 +40,9 @@ type vaulticSettings struct {
 	// CloseToTray hides the window instead of quitting when it is closed.
 	CloseToTray bool `json:"close_to_tray,omitempty"`
 	// Language is "auto" (or empty), "fr" or "en".
-	Language      string              `json:"language,omitempty"`
+	Language string `json:"language,omitempty"`
+	// Appearance is dark (default), light, or system at startup.
+	Appearance string `json:"appearance,omitempty"`
 	Notifications *vaulticNotifyPrefs `json:"notifications,omitempty"`
 }
 
